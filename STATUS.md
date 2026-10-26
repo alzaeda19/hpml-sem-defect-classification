@@ -1,4 +1,4 @@
-# STATUS (checkpoint 3, 2026-10-26 11:32 ET)
+# STATUS (checkpoint 4, 2026-10-26 11:40 ET)
 
 Project: Fast, lightweight SEM defect classification (ECE-GY 9143 HPML, Fall 2026).
 Team: Al-Zayed Al-Hassan (aa13489), Sharvin Gavad (sg9469).
@@ -20,7 +20,7 @@ Nothing has been trained, submitted, pushed, or launched on Greene. All GPU work
 | --- | --- | --- | --- | --- |
 | 1 | Data, splits, verification | completed, final report received 11:28 ET | `docs/briefs/01_data.md` | `src/semdefect/data/{dataset,splits}.py`, `scripts/verify_dataset.py`, 13 tests passing |
 | 2 | Teacher baseline, profiling | completed, final report received 11:30 ET | `docs/briefs/02_teacher.md` | `src/semdefect/teacher/{model,train,profile}.py`, `configs/teacher_*.yaml`, 2 sbatch, 13 tests passing |
-| 3 | Distillation | deliverables complete and tested; agent paused on its own background run, narrative report still outstanding (wrap-up requested 11:13) | `docs/briefs/03_distill.md` | `src/semdefect/distill/{student,losses,train}.py`, `configs/distill_*.yaml`, 1 sbatch, 21 tests passing |
+| 3 | Distillation | completed, final report received 11:36 ET (after a resume message; it had been waiting on a background run that already finished at 11:09) | `docs/briefs/03_distill.md` | `src/semdefect/distill/{student,losses,train}.py`, `configs/distill_*.yaml`, 1 sbatch, 21 tests passing |
 | 4 | PTQ / QAT / export feasibility | completed, final report received 11:24 ET | `docs/briefs/04_quant.md` | `src/semdefect/quant/{qat,ptq,export}.py`, `docs/EXPORT_FEASIBILITY.md`, 1 sbatch, 10 tests passing (3 qat + 3 ptq + 4 export) |
 | 5 | Benchmark harness, roofline | completed, final report received 11:28 ET | `docs/briefs/05_bench.md` | `src/semdefect/bench/{backends,harness,roofline}.py`, `docs/BENCH_PROTOCOL.md`, 2 sbatch, 22 tests passing (5 harness + 8 backends + 9 roofline) |
 | 6 | Integration, plan, midpoint template | completed, final report received 11:06 ET | `docs/briefs/06_integration.md` | `docs/PLAN.md`, `docs/midpoint_report_template.md`, `scripts/make_midpoint_pdf.py`, `Makefile`, 14 contract tests passing |
@@ -59,7 +59,7 @@ Known deprecation warnings: torch.ao.quantization is deprecated in favor of torc
 | 1 | received 11:28 ET | rare-class split policy implemented as 6/1/1 for the 8-image class and 2/1/1 for the 4-image class (differs from the k=1 wording in DATASET_NOTES; one line to change); border detection uses pixel <= 16 because JPEG ringing leaves border values up to about 7; cross-class near-duplicate groups assigned by majority label and counted in the verify report; appended a notes section to DATASET_NOTES.md |
 | 2 | received 11:30 ET | dinov2_vitb14 resolves to timm vit_base_patch14_dinov2 and builds offline; sbatch scripts set HF_HOME and HF_HUB_OFFLINE=1 (pre-download DINOv2 on a Greene login node first); partition name a100_1 and module lines are placeholders; `python -m semdefect...` needs PYTHONPATH=src or `pip install -e .` |
 | 5 | received 11:28 ET | bench __init__ recursion fixed with importlib; on this 2-core box OMP_NUM_THREADS=1 matters (two spinning threads make a resnet18 forward about 30x slower); TensorRTRunner only exercised through its NotAvailable path; fvcore/thop branches written but unverified (hook counter ran) |
-| 3 | wrap-up requested 11:13 ET; still queued | deliverables and 21 tests already verified by the integrator |
+| 3 | received 11:36 ET | no MAC counts here (fvcore/thop not installed; install fvcore on the cluster); teacher checkpoint loader accepts raw or nested state dicts (strict=False), add a key in _build_teacher_from_cfg if WS2 differs; CLI train transform is a placeholder to swap for WS1 transforms; could not capture a clean "N passed in Xs" line because the box was loaded (load average above 10) and pyproject addopts already carries -q, but the integrator's log shows 21 passed |
 
 ## Pending work (in order)
 
@@ -69,6 +69,13 @@ Known deprecation warnings: torch.ao.quantization is deprecated in favor of torc
    `scripts/verify_dataset.py` (fills native image size and class counts in DATASET_NOTES).
 4. On Greene (human action): pre-download DINOv2 weights on a login node; `sbatch scripts/slurm/teacher_finetune.sbatch`;
    then `teacher_profile.sbatch`. These are the first two rows of the midpoint results table.
+
+## Greene partition (candidate to verify, not a ready setting)
+
+All `#SBATCH --partition=` lines are placeholders (`a100_1` in teacher_*.sbatch, `gpu` elsewhere). The Oct 12, 2026
+course email from Rishabh Narayan gave an Open OnDemand setting of partition `c12m85-a100-1`, GPUs 1, for when L4
+is unavailable. OOD names may differ from what direct `sbatch` accepts. Verify on a login node with
+`sinfo -o "%P %G %a"` and `sacctmgr show assoc user=$USER format=account,partition` before any job (see PLAN.md risks).
 
 ## Blockers and limitations
 

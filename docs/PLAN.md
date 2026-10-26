@@ -97,6 +97,7 @@ Then, Nov 10 to Nov 12: fill `docs/midpoint_report_template.md` from those files
 | Native Carinthia resolution is small (about 128 px) so the 224 px ViT baseline is already fast | Restate the throughput target after the first profile; explain where the gain comes from (model size vs token count) | After `verify_dataset.py` runs |
 | A100 queue time on cloud bursting | Run PTQ, QAT and student training smoke tests on CPU first; keep GPU jobs short and resumable | Any job waits more than 12 hours |
 | HW3 due Oct 28 | No project work expected Oct 26 to Oct 28; Nov 2 milestones may slip to Nov 5 and still leave time for Nov 10 | Known |
+| Slurm partition in the sbatch scripts is unverified | Every `#SBATCH --partition=` line is a placeholder (`a100_1` in teacher_*.sbatch, `gpu` in the others). Candidate to verify, NOT a ready setting: the Oct 12, 2026 course email from Rishabh Narayan gave an Open OnDemand setting of partition `c12m85-a100-1`, GPUs 1, for when L4 is unavailable. OOD partition names may differ from what direct `sbatch` accepts. Before any job: on a Greene login node run `sinfo -o "%P %G %a"` and `sacctmgr show assoc user=$USER format=account,partition`, confirm that account `ece_gy_9143_b-2026fa` may submit to the chosen partition, then edit the five sbatch files | Before the first job |
 
 ## Contribution ledger
 
