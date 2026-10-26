@@ -56,3 +56,18 @@ high resolution is a secondary number.
 | --- | --- |
 | Huang et al., Semiconductor SEM Image Defect Classification Using Supervised and Semi-Supervised Learning with Vision Transformers, arXiv:2506.03345 | DOI on the arXiv page is 10.1109/ASMC64512.2025.11010396, so the ASMC 2025 venue is confirmed by the DOI, not by an explicit journal-ref line |
 | Hao et al., One-for-All: Bridge the Gap Between Heterogeneous Architectures in Knowledge Distillation | NeurIPS 2023 main conference track (papers.neurips.cc, poster 72626), arXiv:2310.19444 |
+
+## Data module notes (appended 2026-10-26, workstream 1)
+
+- `semdefect.data.CarinthiaDataset` crops `crop_right_px=4` columns from every image before any
+  transform, which removes both the 3 px and the 2 px border. Benchmarks must construct the
+  dataset the same way so measured throughput includes the same input size.
+- `scripts/verify_dataset.py` treats a column as black when every pixel is <= 16 (JPEG ringing
+  leaves the synthetic border at values up to about 7, so an exact-zero test undercounts). It
+  reports the border width histogram per class so the 3 px / 2 px claim can be confirmed or
+  corrected on the real files.
+- Rare-class split as implemented: class 2 (8 images) -> 6 train / 1 val / 1 test; class 5
+  (4 images) -> 2 / 1 / 1. This differs from the "k=1 for class 5" wording above; see
+  docs/briefs/01_data.md, Open decisions.
+- Near-duplicate detection uses an 8x8 dhash with Hamming distance <= 2; the split CLI accepts the
+  verify report via `--near-dup-report` and keeps each group on one side of the split.

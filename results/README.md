@@ -1,0 +1,33 @@
+# results/
+
+Every run writes one directory here, named after the run, and the midpoint and final reports quote numbers
+only from files in these directories.
+
+## Per-run layout
+
+```
+results/<run_name>/
+  config.yaml       the exact config used (after --set overrides), written first thing by the entry point
+  metrics.json      from semdefect.common.metrics.classification_report(...).as_dict(): accuracy, macro_f1,
+                    weighted_f1, per_class {precision, recall, f1, support}, confusion; training runs add
+                    macro_f1_4class (classes 1, 3, 4, 6), split_file, seed, epochs, best_epoch, wall_clock_s
+  bench.csv         benchmark runs only; columns exactly as defined in docs/BENCH_PROTOCOL.md (workstream 5).
+                    At minimum the reports need: model, precision, device, batch size, resolution, images/sec,
+                    p50 and p99 latency, peak GPU memory
+  log.txt           optional stdout capture from the Slurm job
+  checkpoints/      optional *.pt / *.onnx / *.engine (always git-ignored)
+```
+
+Run name convention: `<stage>_<model>_<key settings>`, for example `teacher_fp32_224`,
+`distill_effnetb0_t4_a0.7`, `quant_ptq_cpu`, `quant_qat_cpu`, `bench_student_int8_trt`. Append `_seed<N>` when
+more than one seed is run. Put the device in the name whenever it is not the A100 (`_cpu`), so a CPU number
+is never mistaken for a GPU number.
+
+## What is committed
+
+`.gitignore` ignores `results/*/` (every run directory) and keeps only this README. Summaries that the reports
+need are committed explicitly with `git add -f results/<run_name>/metrics.json results/<run_name>/config.yaml
+results/<run_name>/bench.csv`. Never force-add checkpoints, ONNX files, engines or logs.
+
+A number may appear in `docs/midpoint_report_template.md` or the final report only if the file it came from is
+committed, and the report cites the path.

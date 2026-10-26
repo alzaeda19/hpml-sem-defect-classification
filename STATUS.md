@@ -1,0 +1,66 @@
+# STATUS (checkpoint 2, 2026-10-26 11:20 ET)
+
+Project: Fast, lightweight SEM defect classification (ECE-GY 9143 HPML, Fall 2026).
+Team: Al-Zayed Al-Hassan (aa13489), Sharvin Gavad (sg9469).
+Nothing has been trained, submitted, pushed, or launched on Greene. All GPU work is written but unexecuted.
+
+## Verified facts (not from the proposal)
+
+| Item | State | Evidence |
+| --- | --- | --- |
+| Carinthia: 4,591 JPEG, labels 1..6, class 2 = 8 images, class 5 = 4, class 6 = no-defect majority, right-edge border width leaks the label (3 px vs 2 px), no wafer metadata, CC BY 4.0, data.zip 133.8 MB | Verified from the Zenodo record and its HTML | `docs/DATASET_NOTES.md` |
+| Carinthia native pixel size | Unverified until data.zip is downloaded; `scripts/verify_dataset.py` measures it | `docs/DATASET_NOTES.md` |
+| NFFA-Europe live record is 25,430 images / 16.7 GB (proposal said 21,169 / 13.6 GB) | Verified, flagged | `docs/DATASET_NOTES.md` |
+| Citations: ASMC 2025 confirmed via DOI 10.1109/ASMC64512.2025.11010396; One-for-All is NeurIPS 2023 main track | Verified | `docs/DATASET_NOTES.md` |
+| Midpoint checkpoint: Nov 13, 2026 11:59 PM, 2-page PDF, 3% of grade, per-teammate contributions; HW3 due Oct 28 | Reported by Zayed from Brightspace | `docs/PLAN.md` |
+
+## Workstreams (six parallel subagents, launched 10:43 ET, disjoint file ownership per docs/CONVENTIONS.md)
+
+| WS | Scope | State at 11:20 ET | Brief | Code and tests on disk |
+| --- | --- | --- | --- | --- |
+| 1 | Data, splits, verification | running (final report not yet delivered) | `docs/briefs/01_data.md` | `src/semdefect/data/{dataset,splits}.py`, `scripts/verify_dataset.py`, 13 tests passing |
+| 2 | Teacher baseline, profiling | running (final report not yet delivered) | `docs/briefs/02_teacher.md` | `src/semdefect/teacher/{model,train,profile}.py`, `configs/teacher_*.yaml`, 2 sbatch, 13 tests passing |
+| 3 | Distillation | paused, waiting on its own background test run (two interim notifications) | `docs/briefs/03_distill.md` | `src/semdefect/distill/{student,losses,train}.py`, `configs/distill_*.yaml`, 1 sbatch, 21 tests passing |
+| 4 | PTQ / QAT / export feasibility | running (final report not yet delivered) | `docs/briefs/04_quant.md` | `src/semdefect/quant/{qat,ptq,export}.py`, `docs/EXPORT_FEASIBILITY.md`, 1 sbatch, 14 tests passing |
+| 5 | Benchmark harness, roofline | running (final report not yet delivered) | `docs/briefs/05_bench.md` | `src/semdefect/bench/{backends,harness,roofline}.py`, `docs/BENCH_PROTOCOL.md`, 2 sbatch, 18 tests passing |
+| 6 | Integration, plan, midpoint template | completed, final report received 11:06 ET | `docs/briefs/06_integration.md` | `docs/PLAN.md`, `docs/midpoint_report_template.md`, `scripts/make_midpoint_pdf.py`, `Makefile`, 14 contract tests passing |
+
+"Running" is the harness state; it means the agent has not yet sent its final report. Every file listed above
+exists on disk and its tests were executed by the integrator (see below), so the work is real even where the
+report is pending. The panel label "Stopped" seen earlier did not match the harness state at any check (10:47,
+10:56, 10:59, 11:20).
+
+## Tests (executed by the integrator, CPU only, OMP_NUM_THREADS=1)
+
+| Run | Result | Log |
+| --- | --- | --- |
+| Per-file, 150 s cap each, 11:00 to 11:05 ET | 15 of 17 files passed; `tests/test_bench_backends.py` and `tests/test_bench_harness.py` failed at collection with RecursionError from a lazy `__getattr__` in `src/semdefect/bench/__init__.py` | `results/test_log_2026-10-26.txt` |
+| Re-run of those two files at 11:12 after workstream 5 replaced the `from . import harness` with `importlib.import_module` | both pass | this file |
+| Full suite, single run, 900 s cap, 11:15 ET | 100 passed, exit code 0, about 2 minutes | `results/full_suite_2026-10-26.txt` |
+| Earlier full-suite attempt at 10:53 | killed at 300 s: six agents were running pytest and building models on the same 2-core box concurrently; diagnosed as contention, not a test failure | STATUS checkpoint 1 |
+
+Skips: none reported. GPU-marked tests: none exist yet (all GPU paths are exercised only on Greene).
+Known deprecation warnings: torch.ao.quantization is deprecated in favor of torchao (PyTorch 2.14); recorded in `docs/EXPORT_FEASIBILITY.md` as a migration risk.
+
+## Integration notes
+
+- Contract deviation accepted: `make_splits` takes `out_json` as a keyword (workstream 1) rather than the
+  positional form in CONVENTIONS.md; the contract test calls it by keyword. CONVENTIONS.md to be updated by the lead.
+- reportlab is used by `scripts/make_midpoint_pdf.py` but is not in pyproject.toml (open item from workstream 6).
+- `results/` is git-ignored except README and the two test logs, which are force-added as evidence.
+
+## Pending work (in order)
+
+1. Receive the final reports from workstreams 1 to 5; rerun the full suite; commit; re-sync to the Mac.
+2. Lead: update CONVENTIONS.md for the make_splits signature; add reportlab to the dev extra.
+3. Team decisions for `docs/PLAN.md`: rare-class metric policy; who downloads data.zip to Greene scratch and runs
+   `scripts/verify_dataset.py` (fills native image size and class counts in DATASET_NOTES).
+4. On Greene (human action): pre-download DINOv2 weights on a login node; `sbatch scripts/slurm/teacher_finetune.sbatch`;
+   then `teacher_profile.sbatch`. These are the first two rows of the midpoint results table.
+
+## Blockers and limitations
+
+- No GPU, no TensorRT, no Hugging Face network here. TensorRT runner and INT8 engine build are untested by construction.
+- Carinthia native image size unknown until download (not done here by instruction). The 10x throughput target may need
+  revisiting if images are small (see DATASET_NOTES consequence 4).
+- No wafer or lot ids in Carinthia; near-duplicate hashing in `scripts/verify_dataset.py` is the leakage control.
