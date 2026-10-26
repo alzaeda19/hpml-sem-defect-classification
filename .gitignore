@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+build/
+data/
+results/*/
+!results/README.md
+*.onnx
+*.engine
+*.pt
+*.pth
+wandb/
+.DS_Store

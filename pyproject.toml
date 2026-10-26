@@ -1,0 +1,35 @@
+[project]
+name = "semdefect"
+version = "0.0.1"
+description = "Fast, lightweight SEM defect classification for inline wafer inspection (ECE-GY 9143 HPML, Fall 2026)"
+requires-python = ">=3.10"
+dependencies = [
+  "numpy",
+  "pandas",
+  "pillow",
+  "pyyaml",
+  "scikit-learn",
+  "torch",
+  "torchvision",
+  "timm",
+]
+
+[project.optional-dependencies]
+export = ["onnx", "onnxruntime"]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"
+markers = [
+  "slow: tests that take more than a few seconds on CPU",
+  "gpu: tests that require CUDA (skipped automatically when unavailable)",
+]

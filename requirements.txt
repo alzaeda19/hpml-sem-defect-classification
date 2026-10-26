@@ -1,0 +1,11 @@
+numpy
+pandas
+pillow
+pyyaml
+scikit-learn
+torch
+torchvision
+timm
+onnx
+onnxruntime
+pytest
