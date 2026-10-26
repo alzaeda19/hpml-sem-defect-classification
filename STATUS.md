@@ -1,4 +1,4 @@
-# STATUS (checkpoint 3, 2026-10-26 11:26 ET)
+# STATUS (checkpoint 3, 2026-10-26 11:32 ET)
 
 Project: Fast, lightweight SEM defect classification (ECE-GY 9143 HPML, Fall 2026).
 Team: Al-Zayed Al-Hassan (aa13489), Sharvin Gavad (sg9469).
@@ -18,11 +18,11 @@ Nothing has been trained, submitted, pushed, or launched on Greene. All GPU work
 
 | WS | Scope | State at 11:20 ET | Brief | Code and tests on disk |
 | --- | --- | --- | --- | --- |
-| 1 | Data, splits, verification | running (final report not yet delivered) | `docs/briefs/01_data.md` | `src/semdefect/data/{dataset,splits}.py`, `scripts/verify_dataset.py`, 13 tests passing |
-| 2 | Teacher baseline, profiling | running (final report not yet delivered) | `docs/briefs/02_teacher.md` | `src/semdefect/teacher/{model,train,profile}.py`, `configs/teacher_*.yaml`, 2 sbatch, 13 tests passing |
-| 3 | Distillation | paused, waiting on its own background test run (two interim notifications) | `docs/briefs/03_distill.md` | `src/semdefect/distill/{student,losses,train}.py`, `configs/distill_*.yaml`, 1 sbatch, 21 tests passing |
-| 4 | PTQ / QAT / export feasibility | completed, final report received 11:24 ET | `docs/briefs/04_quant.md` | `src/semdefect/quant/{qat,ptq,export}.py`, `docs/EXPORT_FEASIBILITY.md`, 1 sbatch, 14 tests passing |
-| 5 | Benchmark harness, roofline | running (final report not yet delivered) | `docs/briefs/05_bench.md` | `src/semdefect/bench/{backends,harness,roofline}.py`, `docs/BENCH_PROTOCOL.md`, 2 sbatch, 18 tests passing |
+| 1 | Data, splits, verification | completed, final report received 11:28 ET | `docs/briefs/01_data.md` | `src/semdefect/data/{dataset,splits}.py`, `scripts/verify_dataset.py`, 13 tests passing |
+| 2 | Teacher baseline, profiling | completed, final report received 11:30 ET | `docs/briefs/02_teacher.md` | `src/semdefect/teacher/{model,train,profile}.py`, `configs/teacher_*.yaml`, 2 sbatch, 13 tests passing |
+| 3 | Distillation | deliverables complete and tested; agent paused on its own background run, narrative report still outstanding (wrap-up requested 11:13) | `docs/briefs/03_distill.md` | `src/semdefect/distill/{student,losses,train}.py`, `configs/distill_*.yaml`, 1 sbatch, 21 tests passing |
+| 4 | PTQ / QAT / export feasibility | completed, final report received 11:24 ET | `docs/briefs/04_quant.md` | `src/semdefect/quant/{qat,ptq,export}.py`, `docs/EXPORT_FEASIBILITY.md`, 1 sbatch, 10 tests passing (3 qat + 3 ptq + 4 export) |
+| 5 | Benchmark harness, roofline | completed, final report received 11:28 ET | `docs/briefs/05_bench.md` | `src/semdefect/bench/{backends,harness,roofline}.py`, `docs/BENCH_PROTOCOL.md`, 2 sbatch, 22 tests passing (5 harness + 8 backends + 9 roofline) |
 | 6 | Integration, plan, midpoint template | completed, final report received 11:06 ET | `docs/briefs/06_integration.md` | `docs/PLAN.md`, `docs/midpoint_report_template.md`, `scripts/make_midpoint_pdf.py`, `Makefile`, 14 contract tests passing |
 
 "Running" is the harness state; it means the agent has not yet sent its final report. Every file listed above
@@ -56,7 +56,10 @@ Known deprecation warnings: torch.ao.quantization is deprecated in favor of torc
 | --- | --- | --- |
 | 6 | received 11:06 ET | midpoint template renders to exactly 2 pages; contract test (b) skips when a sibling import is mid-write |
 | 4 | received 11:24 ET | on this CPU box: FX QAT and PTQ work with fbgemm/x86 (qnnpack fails on random nets; qconfig v1 fails in convert); fake-quant export gives 164 Q + 164 DQ nodes with ORT parity to 1e-10; ORT needs 0-d Q/DQ scales (handled); timm resnet18 `zero_init_last` makes fused per-channel scales nan on untrained nets (tests disable it). Not possible here: TensorRT engine, GPU INT8 latency, ORT CUDA/TRT EP, calibration cache, real accuracy numbers |
-| 1, 2, 3, 5 | wrap-up requested 11:13 ET; still queued | deliverables and tests already verified by the integrator (see tables above) |
+| 1 | received 11:28 ET | rare-class split policy implemented as 6/1/1 for the 8-image class and 2/1/1 for the 4-image class (differs from the k=1 wording in DATASET_NOTES; one line to change); border detection uses pixel <= 16 because JPEG ringing leaves border values up to about 7; cross-class near-duplicate groups assigned by majority label and counted in the verify report; appended a notes section to DATASET_NOTES.md |
+| 2 | received 11:30 ET | dinov2_vitb14 resolves to timm vit_base_patch14_dinov2 and builds offline; sbatch scripts set HF_HOME and HF_HUB_OFFLINE=1 (pre-download DINOv2 on a Greene login node first); partition name a100_1 and module lines are placeholders; `python -m semdefect...` needs PYTHONPATH=src or `pip install -e .` |
+| 5 | received 11:28 ET | bench __init__ recursion fixed with importlib; on this 2-core box OMP_NUM_THREADS=1 matters (two spinning threads make a resnet18 forward about 30x slower); TensorRTRunner only exercised through its NotAvailable path; fvcore/thop branches written but unverified (hook counter ran) |
+| 3 | wrap-up requested 11:13 ET; still queued | deliverables and 21 tests already verified by the integrator |
 
 ## Pending work (in order)
 
