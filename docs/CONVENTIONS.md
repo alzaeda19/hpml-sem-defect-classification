@@ -25,7 +25,7 @@ workstream's files; if you need an interface change, write it as a note in
   `semdefect.data.CarinthiaDataset(csv_path, root, split_file=None, split="train", transform=None)`
   returning `(image_tensor[C,H,W] float32, label_int)`. Images are grayscale; the dataset
   replicates to 3 channels when `channels=3` (default, because DINOv2 / timm backbones expect RGB).
-- Splits: `semdefect.data.splits.make_splits(csv_path, seed, out_json)` writes a JSON with
+- Splits: `semdefect.data.splits.make_splits(csv_path, seed=42, val_frac=0.15, test_frac=0.15, min_stratify=20, out_json=None, near_duplicate_groups=None)` returns the split dict and, when `out_json` is given (keyword), writes a JSON with
   `{"train": [file_name...], "val": [...], "test": [...], "seed": int, "policy": str}`. Every
   training script takes `--split-file`. Never split inside a training script.
 - Models: every model factory returns an `nn.Module` whose forward maps `[B,3,H,W] -> [B,6]` logits.

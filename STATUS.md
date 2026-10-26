@@ -1,4 +1,4 @@
-# STATUS (checkpoint 2, 2026-10-26 11:20 ET)
+# STATUS (checkpoint 3, 2026-10-26 11:26 ET)
 
 Project: Fast, lightweight SEM defect classification (ECE-GY 9143 HPML, Fall 2026).
 Team: Al-Zayed Al-Hassan (aa13489), Sharvin Gavad (sg9469).
@@ -21,7 +21,7 @@ Nothing has been trained, submitted, pushed, or launched on Greene. All GPU work
 | 1 | Data, splits, verification | running (final report not yet delivered) | `docs/briefs/01_data.md` | `src/semdefect/data/{dataset,splits}.py`, `scripts/verify_dataset.py`, 13 tests passing |
 | 2 | Teacher baseline, profiling | running (final report not yet delivered) | `docs/briefs/02_teacher.md` | `src/semdefect/teacher/{model,train,profile}.py`, `configs/teacher_*.yaml`, 2 sbatch, 13 tests passing |
 | 3 | Distillation | paused, waiting on its own background test run (two interim notifications) | `docs/briefs/03_distill.md` | `src/semdefect/distill/{student,losses,train}.py`, `configs/distill_*.yaml`, 1 sbatch, 21 tests passing |
-| 4 | PTQ / QAT / export feasibility | running (final report not yet delivered) | `docs/briefs/04_quant.md` | `src/semdefect/quant/{qat,ptq,export}.py`, `docs/EXPORT_FEASIBILITY.md`, 1 sbatch, 14 tests passing |
+| 4 | PTQ / QAT / export feasibility | completed, final report received 11:24 ET | `docs/briefs/04_quant.md` | `src/semdefect/quant/{qat,ptq,export}.py`, `docs/EXPORT_FEASIBILITY.md`, 1 sbatch, 14 tests passing |
 | 5 | Benchmark harness, roofline | running (final report not yet delivered) | `docs/briefs/05_bench.md` | `src/semdefect/bench/{backends,harness,roofline}.py`, `docs/BENCH_PROTOCOL.md`, 2 sbatch, 18 tests passing |
 | 6 | Integration, plan, midpoint template | completed, final report received 11:06 ET | `docs/briefs/06_integration.md` | `docs/PLAN.md`, `docs/midpoint_report_template.md`, `scripts/make_midpoint_pdf.py`, `Makefile`, 14 contract tests passing |
 
@@ -44,10 +44,19 @@ Known deprecation warnings: torch.ao.quantization is deprecated in favor of torc
 
 ## Integration notes
 
-- Contract deviation accepted: `make_splits` takes `out_json` as a keyword (workstream 1) rather than the
-  positional form in CONVENTIONS.md; the contract test calls it by keyword. CONVENTIONS.md to be updated by the lead.
-- reportlab is used by `scripts/make_midpoint_pdf.py` but is not in pyproject.toml (open item from workstream 6).
+- Closed 11:25 ET: CONVENTIONS.md now states the real `make_splits` keyword signature from `data/splits.py`.
+- Closed 11:25 ET: `reportlab` declared in pyproject.toml under a new `report` extra and in `dev`
+  (`scripts/make_midpoint_pdf.py` imports it). Nothing installed or downloaded for this; pyproject parses.
+  Checks run for these two edits only: `tests/test_integration_contracts.py` + `tests/test_data_splits.py`: 21 passed.
 - `results/` is git-ignored except README and the two test logs, which are force-added as evidence.
+
+## Agent narrative reports
+
+| WS | Final report | Notable content |
+| --- | --- | --- |
+| 6 | received 11:06 ET | midpoint template renders to exactly 2 pages; contract test (b) skips when a sibling import is mid-write |
+| 4 | received 11:24 ET | on this CPU box: FX QAT and PTQ work with fbgemm/x86 (qnnpack fails on random nets; qconfig v1 fails in convert); fake-quant export gives 164 Q + 164 DQ nodes with ORT parity to 1e-10; ORT needs 0-d Q/DQ scales (handled); timm resnet18 `zero_init_last` makes fused per-channel scales nan on untrained nets (tests disable it). Not possible here: TensorRT engine, GPU INT8 latency, ORT CUDA/TRT EP, calibration cache, real accuracy numbers |
+| 1, 2, 3, 5 | wrap-up requested 11:13 ET; still queued | deliverables and tests already verified by the integrator (see tables above) |
 
 ## Pending work (in order)
 

@@ -16,7 +16,8 @@ dependencies = [
 
 [project.optional-dependencies]
 export = ["onnx", "onnxruntime"]
-dev = ["pytest"]
+report = ["reportlab"]
+dev = ["pytest", "reportlab"]
 
 [build-system]
 requires = ["setuptools>=61"]
