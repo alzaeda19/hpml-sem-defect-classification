@@ -1,4 +1,4 @@
 backend,provider,precision,batch_size,img_size,warmup,iters,latency_p50_ms,latency_p90_ms,latency_p99_ms,images_per_sec,peak_mem_mb,model_size_mb,device,notes
-eager,cpu,fp32,1,64,5,30,11.5920,13.2805,14.5870,86.2666,0.0000,42.7160,cpu,"SYNTHETIC teacher stand-in, CPU; cpu: peak_mem_mb not measured (0)"
-eager,cpu,fp32,8,64,5,30,42.7264,43.9314,54.7121,187.2379,0.0000,42.7160,cpu,"SYNTHETIC teacher stand-in, CPU; cpu: peak_mem_mb not measured (0)"
-eager,cpu,fp32,32,64,5,30,141.3634,143.8791,150.9122,226.3669,0.0000,42.7160,cpu,"SYNTHETIC teacher stand-in, CPU; cpu: peak_mem_mb not measured (0)"
+eager,cpu,fp32,1,64,5,30,7.2348,7.9902,9.2901,138.2216,0.0000,42.7160,cpu,"SYNTHETIC teacher stand-in, CPU; cpu: peak_mem_mb not measured (0)"
+eager,cpu,fp32,8,64,5,30,32.3839,39.9745,46.1365,247.0361,0.0000,42.7160,cpu,"SYNTHETIC teacher stand-in, CPU; cpu: peak_mem_mb not measured (0)"
+eager,cpu,fp32,32,64,5,30,105.5745,121.8675,140.2597,303.1036,0.0000,42.7160,cpu,"SYNTHETIC teacher stand-in, CPU; cpu: peak_mem_mb not measured (0)"

@@ -1,5 +1,5 @@
 {
-  "root": ".",
+  "root": "data_synthetic",
   "n_rows": 582,
   "n_missing_files": 0,
   "missing_files": [],

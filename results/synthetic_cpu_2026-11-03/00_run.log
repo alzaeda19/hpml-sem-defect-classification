@@ -1,1 +1,2 @@
-[manual run 2026-11-03 20:21 to 20:35 ET; same steps as scripts/run_synthetic_smoke.sh, executed one by one while fixing three integration bugs]
+[20:40:41] start; git 6a2ec25; torch 2.14.1+cpu; SYNTH_ROOT=data_synthetic
+[20:45:19] done -> results/synthetic_cpu_2026-11-03

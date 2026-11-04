@@ -1,6 +1,3 @@
-[semdefect.quant.qat] insert_fake_quant: wrapped 82 Conv2d/Linear modules in EfficientNet
-[semdefect.quant.export] export_onnx: legacy exporter, opset 17, dynamic_batch=True -> results/quant_synth_effb0_64/efficientnet_b0_fp32.onnx
-[semdefect.quant.export] export_onnx: legacy exporter, opset 17, dynamic_batch=True -> results/quant_synth_effb0_64/efficientnet_b0_qdq.onnx
 SYNTHETIC / CPU quant smoke (macro_f1, accuracy): {
  "fp32": [
   0.4949988497814584,
@@ -17,4 +14,3 @@ SYNTHETIC / CPU quant smoke (macro_f1, accuracy): {
 }
 Q/DQ nodes: {'QuantizeLinear': 164, 'DequantizeLinear': 164} | exporters: legacy legacy
 wrote results/quant_synth_effb0_64/quant_smoke.json
-wall=26s

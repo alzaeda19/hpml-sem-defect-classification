@@ -97,16 +97,16 @@
       ]
     ]
   },
-  "fp32_eval_s": 0.37,
+  "fp32_eval_s": 0.32,
   "ptq_stats": {
     "path": "pytorch_cpu_ptq_fx",
     "backend": "fbgemm",
     "observer": "minmax",
     "n_calib_batches": 8,
     "n_calib_images": 128,
-    "prepare_time_s": 2.1191230189999715,
-    "calibrate_time_s": 0.6920207759999926,
-    "convert_time_s": 0.9431025920000025,
+    "prepare_time_s": 1.807927826000025,
+    "calibrate_time_s": 0.551227206999954,
+    "convert_time_s": 0.7430140999999821,
     "n_quantized_modules": 83,
     "note": "CPU INT8 (torch.ao). Accuracy comparison only; not evidence of GPU INT8 speed."
   },
@@ -204,7 +204,7 @@
     ],
     "macro_f1_drop_points_vs_fp32": 36.32697945229914
   },
-  "ptq_time_s": 4.33,
+  "ptq_time_s": 3.73,
   "calib_stats": {
     "n_calib_batches": 8,
     "n_calib_images": 128,
@@ -305,7 +305,7 @@
     ],
     "macro_f1_drop_points_vs_fp32": -4.492064308776439
   },
-  "qat_time_s": 14.08,
+  "qat_time_s": 11.99,
   "export_fp32": {
     "onnx_path": "results/quant_synth_effb0_64/efficientnet_b0_fp32.onnx",
     "exporter": "legacy",
@@ -317,7 +317,7 @@
     "n_nodes": 239,
     "ort_ok": false,
     "ort_max_abs_diff": 469.73486328125,
-    "export_time_s": 0.5337411250000059
+    "export_time_s": 0.4368667969999933
   },
   "export_qdq": {
     "onnx_path": "results/quant_synth_effb0_64/efficientnet_b0_qdq.onnx",
@@ -330,11 +330,11 @@
     "n_nodes": 1320,
     "ort_ok": false,
     "ort_max_abs_diff": 1.1275482177734375,
-    "export_time_s": 1.0221287220000477
+    "export_time_s": 0.799963235000007
   },
   "qdq_nodes": {
     "QuantizeLinear": 164,
     "DequantizeLinear": 164
   },
-  "export_time_s": 3.03
+  "export_time_s": 3.45
 }

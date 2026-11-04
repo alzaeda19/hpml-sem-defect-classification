@@ -1,2 +1,33 @@
-REAL synthetic test images: eager |logit| max=173.01, max abs diff eager vs ORT=2.44e-04, rel=1.41e-06, top1 agree=1.000
-RANDOM N(0,1) input (harness parity input): eager |logit| max=16189.36, max abs diff=1.06e+03, rel=6.55e-02, top1 agree=0.969
+{
+  "n_images": 32,
+  "split": "test",
+  "note": "real = dataset images; noise = N(0,1) harness-style input",
+  "ort_cpu": {
+    "real": {
+      "max_abs_diff": 0.000244140625,
+      "rel_diff": 1.4111286645857035e-06,
+      "top1_agreement": 1.0,
+      "max_abs_logit": 173.01089477539062
+    },
+    "noise": {
+      "max_abs_diff": 1060.328125,
+      "rel_diff": 0.06549537926912308,
+      "top1_agreement": 0.96875,
+      "max_abs_logit": 16189.357421875
+    }
+  },
+  "torch_compile": {
+    "real": {
+      "max_abs_diff": 0.00029754638671875,
+      "rel_diff": 1.719812985356839e-06,
+      "top1_agreement": 1.0,
+      "max_abs_logit": 173.01089477539062
+    },
+    "noise": {
+      "max_abs_diff": 1401.89453125,
+      "rel_diff": 0.08659359067678452,
+      "top1_agreement": 0.96875,
+      "max_abs_logit": 16189.357421875
+    }
+  }
+}

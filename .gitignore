@@ -12,3 +12,4 @@ results/*/
 *.pth
 wandb/
 .DS_Store
+/data_synthetic/

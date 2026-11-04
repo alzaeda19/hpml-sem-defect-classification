@@ -13,7 +13,7 @@
       "c5": 0.0,
       "c6_no_defect": 0.9744
     },
-    "epoch_time_s": 18.27
+    "epoch_time_s": 10.59
   },
   {
     "epoch": 2,
@@ -29,7 +29,7 @@
       "c5": 0.0,
       "c6_no_defect": 1.0
     },
-    "epoch_time_s": 13.94
+    "epoch_time_s": 10.43
   },
   {
     "epoch": 3,
@@ -45,7 +45,7 @@
       "c5": 0.0,
       "c6_no_defect": 1.0
     },
-    "epoch_time_s": 12.98
+    "epoch_time_s": 10.91
   },
   {
     "epoch": 4,
@@ -61,6 +61,6 @@
       "c5": 0.0,
       "c6_no_defect": 1.0
     },
-    "epoch_time_s": 13.12
+    "epoch_time_s": 11.26
   }
 ]

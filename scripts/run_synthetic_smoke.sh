@@ -4,42 +4,60 @@
 #
 #   bash scripts/run_synthetic_smoke.sh [results/synthetic_cpu_<date>]
 #
+# Isolation: all synthetic files live under SYNTH_ROOT (default data_synthetic/, git-ignored), never under
+# data/, which is reserved for the real Carinthia download. The script refuses to run if SYNTH_ROOT exists
+# without the marker file it writes itself, so it can never overwrite a directory it did not create.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export PYTHONPATH=src OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 HF_HUB_OFFLINE=1
 R="${1:-results/synthetic_cpu_$(date +%F)}"
-mkdir -p "$R"
+SYNTH_ROOT="${SYNTH_ROOT:-data_synthetic}"
+MARKER="$SYNTH_ROOT/SYNTHETIC_DATA_MARKER"
+CSV="$SYNTH_ROOT/data/carinthia.csv"
+SPLIT="$SYNTH_ROOT/splits_seed42.json"
+
+# ---- fail-fast guards (never delete anything) ----
+case "$SYNTH_ROOT" in data|data/|./data|./data/) echo "refusing: SYNTH_ROOT must not be the real data/ directory" >&2; exit 2;; esac
+if [ -e "$SYNTH_ROOT" ] && [ ! -f "$MARKER" ]; then
+  echo "refusing: $SYNTH_ROOT exists and has no $MARKER; it may hold real data. Choose another SYNTH_ROOT." >&2
+  exit 2
+fi
+mkdir -p "$SYNTH_ROOT" "$R"
+echo "synthetic data written by scripts/run_synthetic_smoke.sh; safe to delete" > "$MARKER"
 log() { echo "[$(date +%T)] $*" | tee -a "$R/00_run.log"; }
-log "start; git $(git rev-parse --short HEAD 2>/dev/null || echo n/a); torch $(python3 -c 'import torch;print(torch.__version__)')"
+log "start; git $(git rev-parse --short HEAD 2>/dev/null || echo n/a); torch $(python3 -c 'import torch;print(torch.__version__)'); SYNTH_ROOT=$SYNTH_ROOT"
 
 # 1. synthetic dataset (582 images, 64 px, real class-imbalance pattern incl. class 2 = 8 and class 5 = 4)
-python3 - <<'EOF' | tee "$R/01_make_synthetic.log"
+SYNTH_ROOT="$SYNTH_ROOT" python3 - <<'EOF' | tee "$R/01_make_synthetic.log"
+import os
 from pathlib import Path
 from semdefect.common.synthetic import make_synthetic_carinthia
 counts = {1: 120, 2: 8, 3: 100, 4: 100, 5: 4, 6: 250}
-csv = make_synthetic_carinthia(Path("."), image_size=64, seed=0, counts=counts)
+csv = make_synthetic_carinthia(Path(os.environ["SYNTH_ROOT"]), image_size=64, seed=0, counts=counts)
 print("SYNTHETIC dataset written:", csv, "images:", sum(counts.values()), "counts:", counts)
 EOF
 
 # 2. verification report and seed-42 splits (near-duplicate groups honoured)
-python3 scripts/verify_dataset.py --root . --out "$R/verify_report_synthetic.json" | tee "$R/02_verify_dataset.log"
-python3 -W ignore -m semdefect.data.splits --csv data/carinthia.csv --out data/splits_seed42.json --seed 42 \
+python3 scripts/verify_dataset.py --root "$SYNTH_ROOT" --out "$R/verify_report_synthetic.json" | tee "$R/02_verify_dataset.log"
+python3 -W ignore -m semdefect.data.splits --csv "$CSV" --out "$SPLIT" --seed 42 \
     --near-dup-report "$R/verify_report_synthetic.json" | tee "$R/03_splits.log"
-cp data/splits_seed42.json "$R/splits_seed42_synthetic.json"
+cp "$SPLIT" "$R/splits_seed42_synthetic.json"
+
+D="--set data.csv_path=$CSV --set data.root=$SYNTH_ROOT --set data.split_file=$SPLIT"
 
 # 3. stand-in teacher (resnet18, random init) 4 epochs
-python3 -W ignore -m semdefect.teacher.train --config configs/teacher_smoke.yaml \
+python3 -W ignore -m semdefect.teacher.train --config configs/teacher_smoke.yaml $D \
     --set run_name=teacher_synth_resnet18_64 --set train.epochs=4 --set train.class_balanced=true | tee "$R/04_teacher_train.log"
 
 # 4. distillation into EfficientNet-B0, 4 epochs
-python3 -W ignore -m semdefect.distill.train --config configs/distill_smoke.yaml \
-    --teacher-ckpt results/teacher_synth_resnet18_64/best.pt --split-file data/splits_seed42.json \
+python3 -W ignore -m semdefect.distill.train --config configs/distill_smoke.yaml $D \
+    --teacher-ckpt results/teacher_synth_resnet18_64/best.pt --split-file "$SPLIT" \
     --set run_name=distill_synth_effb0_64 --set student.name=efficientnet_b0 --set img_size=64 \
-    --set epochs=4 --set data.root=. --set class_weights=balanced | tee "$R/05_distill_train.log"
+    --set epochs=4 --set class_weights=balanced | tee "$R/05_distill_train.log"
 
 # 5. quantization: FP32 vs CPU PTQ vs fake-quant QAT, ONNX fp32 + Q/DQ export
 python3 -W ignore scripts/quant_smoke.py --student-ckpt results/distill_synth_effb0_64/best.pt \
-    --out results/quant_synth_effb0_64 | tee "$R/06_quant_smoke.log"
+    --csv "$CSV" --root "$SYNTH_ROOT" --split-file "$SPLIT" --out results/quant_synth_effb0_64 | tee "$R/06_quant_smoke.log"
 
 # 6. benchmarks (CPU, 1 thread): teacher eager; student eager / compile / ORT fp32 / ORT Q/DQ
 B="--batch-sizes 1,8,32 --img-size 64 --warmup 5 --iters 30 --device cpu --threads 1"
@@ -57,6 +75,11 @@ python3 -W ignore -m semdefect.bench.harness --backend ort --model-name efficien
     --onnx results/quant_synth_effb0_64/efficientnet_b0_qdq.onnx --providers CPUExecutionProvider \
     $B --run-name bench_synth_student_effb0_ort_qdq_cpu --notes "SYNTHETIC student, ORT CPU Q/DQ int8 graph (CPU EP, accuracy path only)"
 } 2>&1 | tee "$R/07_bench.log"
+
+# 6b. parity on REAL synthetic images (the harness parity input is N(0,1) noise; see docs/BENCH_PROTOCOL.md)
+python3 -W ignore scripts/parity_check.py --ckpt results/distill_synth_effb0_64/best.pt \
+    --onnx results/quant_synth_effb0_64/efficientnet_b0_fp32.onnx --csv "$CSV" --root "$SYNTH_ROOT" --split-file "$SPLIT" \
+    --img-size 64 | tee "$R/08_parity_check.log"
 
 # 7. profiler CLI and test suite
 python3 -W ignore -m semdefect.teacher.profile --model resnet18 --checkpoint results/teacher_synth_resnet18_64/best.pt \

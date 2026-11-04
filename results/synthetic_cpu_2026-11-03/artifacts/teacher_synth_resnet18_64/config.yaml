@@ -9,9 +9,9 @@ model:
   drop_path: 0.0
   grad_checkpointing: false
 data:
-  csv_path: data/carinthia.csv
-  root: .
-  split_file: data/splits_seed42.json
+  csv_path: data_synthetic/data/carinthia.csv
+  root: data_synthetic
+  split_file: data_synthetic/splits_seed42.json
   num_workers: 0
 train:
   epochs: 4

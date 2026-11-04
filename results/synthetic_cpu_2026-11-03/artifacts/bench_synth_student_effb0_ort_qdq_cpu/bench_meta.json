@@ -1,5 +1,5 @@
 {
-  "timestamp": "2026-11-03T20:28:52",
+  "timestamp": "2026-11-03T20:44:37",
   "torch_version": "2.14.1+cpu",
   "cuda_version": null,
   "cudnn_version": null,
@@ -7,11 +7,11 @@
   "gpu_name": null,
   "gpu_count": 0,
   "driver_version": null,
-  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.80GHz",
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
   "cpu_count": 2,
   "python_version": "3.13.16",
-  "platform": "Linux-6.18.44-fc-v230-x86_64-with-glibc2.39",
-  "git_commit": "c2bf7c419ba141102ff4fca1db1a949c01fd4fb0",
+  "platform": "Linux-6.18.44-fc-v233-x86_64-with-glibc2.39",
+  "git_commit": "6a2ec2521de56f9ee323a3571fc10298ebfeeb24",
   "onnxruntime_version": "1.29.0",
   "onnxruntime_providers": [
     "AzureExecutionProvider",

@@ -11,4 +11,4 @@ right-border width histogram (class: {width: count}):
   c5: {"3": 4}
   c6_no_defect: {"2": 250}
 near-duplicate pairs (dhash Hamming <= 2): 0 (0 across classes), groups: 0
-report -> results/synthetic_cpu_2026-11-03/verify_report_synthetic.json
+report -> results/synthetic_cpu_2026-11-03b/verify_report_synthetic.json
