@@ -1,0 +1,6 @@
+train len 3215 class_counts {0: 39, 1: 6, 2: 2806, 3: 203, 4: 2, 5: 159}
+0 0017618f77bc4dcfb36823422bd3d04c.jpg (3, 224, 224) torch.float32 label 2
+1 001e80f214374b349cecef0c8e55d815.jpg (3, 224, 224) torch.float32 label 2
+2 00334015d6c44dfd99410c2de4983cec.jpg (3, 224, 224) torch.float32 label 2
+3214 fff6bf9142994e9fb224b373829b021e.jpg (3, 224, 224) torch.float32 label 2
+no-transform shape (native minus 4 px crop): (3, 480, 476)

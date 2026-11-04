@@ -1,5 +1,5 @@
-# Smoke config: resnet18 teacher (timm, random init) -> resnet18 student at 32 px, 1 epoch. CPU ok.
-# Run: python -m semdefect.distill.train --config configs/distill_smoke.yaml --split-file data/splits_seed42.json
+# Smoke config: resnet18 teacher (timm, random init, allow_untrained) -> resnet18 student at 32 px, 1 epoch. CPU ok.
+# Run: python -m semdefect.distill.train --config configs/distill_smoke.yaml --split-file splits/carinthia_seed42.json
 run_name: distill_smoke
 results_dir: results
 seed: 42
@@ -24,10 +24,13 @@ teacher:
   name: resnet18
   source: timm
   pretrained: false
+  allow_untrained: true   # random stand-in teacher, smoke only; recorded as teacher_untrained in metrics.json
 data:
-  csv_path: data/carinthia.csv
-  root: data
-  split_file: data/splits_seed42.json
+  csv_path: data_real/carinthia/data/carinthia.csv   # common.paths.REAL_CSV
+  root: data_real/carinthia                          # contains data/ (common.paths.REAL_DATA_ROOT)
+  split_file: splits/carinthia_seed42.json           # common.paths.SPLIT_FILE
 sweep:
   temperature: [2.0, 4.0]
   alpha: [0.7]
+eval:
+  test: false        # held-out test split; enable only for the final evaluation (CLI --eval-test)

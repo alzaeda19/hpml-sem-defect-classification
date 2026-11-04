@@ -1,0 +1,45 @@
+{
+  "label": "fp32",
+  "student": {
+    "path": "results/smoke_real_distill_resnet18_32/best.pt",
+    "sha256": "68c80a5a3762fb7df87e43249d16113e085cb4b8d752d07a27a22dc95fc8bbed",
+    "key": "student_state_dict",
+    "meta": {
+      "student_name": "resnet18",
+      "num_classes": 6,
+      "img_size": 32,
+      "epoch": 1,
+      "val_macro_f1_4": 0.6113471215172981,
+      "val_macro_f1": 0.4075647476781987,
+      "val_loss": 0.4721937688977219,
+      "selection_metric": "val_macro_f1_4"
+    },
+    "missing": [],
+    "unexpected": [],
+    "student_name": "resnet18",
+    "img_size": 32
+  },
+  "export": {
+    "onnx_path": "results/smoke_real_export_resnet18_32/student_fp32.onnx",
+    "exporter": "legacy",
+    "opset": 17,
+    "dynamic_batch": true,
+    "checker_ok": true,
+    "n_quantize_linear": 0,
+    "n_dequantize_linear": 0,
+    "n_nodes": 49,
+    "ort_ok": true,
+    "ort_max_abs_diff": 5.7220458984375e-06,
+    "ort_providers": [
+      "AzureExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "export_time_s": 0.2620506700000078,
+    "errors": [],
+    "has_qdq": false
+  },
+  "onnx": {
+    "path": "results/smoke_real_export_resnet18_32/student_fp32.onnx",
+    "sha256": "86961d7be8ccdb39886442de5653433f11d35cf5073898175cb5a082573a7a7c"
+  }
+}

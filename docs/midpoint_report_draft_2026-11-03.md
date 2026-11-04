@@ -1,60 +1,58 @@
 <!--
-DRAFT of the Midpoint Project Checkpoint, generated 2026-11-03 from committed results only.
-Due November 13, 2026, 11:59 PM on Brightspace. 2-page PDF. Render: python3 scripts/make_midpoint_pdf.py --input docs/midpoint_report_draft_2026-11-03.md --output results/midpoint_draft_2026-11-03.pdf
+DRAFT of the Midpoint Project Checkpoint, revised 2026-11-03 evening from committed results only.
+Due November 13, 2026, 11:59 PM on Brightspace. 2-page PDF.
+Render: python3 scripts/make_midpoint_pdf.py --input docs/midpoint_report_draft_2026-11-03.md --output <pdf>
 NOT submitted. A teammate reviews and uploads. No automated environment submits anything.
-Every number below is SYNTHETIC-DATA / CPU unless the Device column says A100 (none do yet).
-Team decision before submitting: the code in this repo was produced with an AI coding assistant working under
-Zayed's direction; check the course policy on AI assistance and disclose accordingly.
+Before submitting: confirm the AI-assistance wording against the course policy; pin the freeze commit hash;
+replace the Sharvin section with whatever both teammates agree is evidenced at the freeze.
+Device column: no row is GPU. Real-data rows are dataset measurements, not model results.
 -->
 
 # Fast, lightweight SEM defect classification for inline wafer inspection
 
-**Midpoint Project Checkpoint, ECE-GY 9143 HPML, NYU Tandon, Fall 2026.**
-Team: Al-Zayed Al-Hassan (aa13489), Sharvin Gavad (sg9469). Compute: Greene HPC, account ece_gy_9143_b-2026fa, one A100 (no GPU job yet). Repo: github.com/alzaeda19/hpml-sem-defect-classification.
+**Midpoint Project Checkpoint, ECE-GY 9143 HPML, NYU Tandon, Fall 2026.** Team: Al-Zayed Al-Hassan (aa13489), Sharvin Gavad (sg9469). Repo: github.com/alzaeda19/hpml-sem-defect-classification. Compute: Greene HPC, account ece_gy_9143_b-2026fa; GPU access not yet verified, no GPU job run. AI assistance: code, analyses and this draft were produced with an AI coding assistant directed by Zayed; the team is responsible for every result (wording to confirm against the course policy).
 
-**Goal.** Compress an FP32 DINOv2 ViT-B/14 teacher fine-tuned on the Carinthia SEM defect dataset (4,591 grayscale JPEGs, 6 classes) into a small INT8 student (EfficientNet-B0 or MobileViT-S) via knowledge distillation (KD) and quantization-aware training (QAT), serve it through TensorRT, and explain every gain. Proposed targets, not yet achieved: at least 10x images/sec, at least 4x lower peak GPU memory, at most 1 point macro-F1 lost on the same A100.
+**Goal.** Compress an FP32 DINOv2 ViT-B/14 teacher fine-tuned on the Carinthia SEM defect dataset into a small INT8 student (EfficientNet-B0) via knowledge distillation (KD) and quantization-aware training (QAT), serve it through TensorRT (fallback: ONNX Runtime CUDA), and explain every gain. Proposed targets, not achieved: at least 10x images/sec, at least 4x lower peak GPU memory on one declared memory scope, at most 1 point four-class macro-F1 drop, same A100.
 
 ## Milestones
 
 | Dates | Milestone | Owner | Status |
 | --- | --- | --- | --- |
-| Oct 26 to Nov 3 | Repo, dataset verification notes, full pipeline implemented and exercised on CPU with synthetic data | Zayed | Done (synthetic, CPU) |
-| Oct 20 to Nov 2 | Carinthia download and verification, splits, teacher fine-tune at 224 px, FP32 profile on A100 | Sharvin | Not started (slipped) |
-| Nov 3 to Nov 16 | Distillation sweep (EfficientNet-B0, MobileViT-S), PTQ vs QAT on real data | Zayed | Not started |
-| Nov 17 to final | A100 benchmarks (Zayed); ONNX / TensorRT export, NFFA resolution / FlashAttention sweep, roofline (Sharvin); demo, report, presentation (both) | Both | Not started |
+| Oct 26 to Nov 3 | Pipeline built and exercised on CPU with synthetic data; review fix pack (strict loading, held-out test, fail-closed bench) | Zayed | Done (CPU) |
+| Nov 3 | Real Carinthia archive downloaded, checksum-verified, measured, split, leak probe | planned Sharvin; done in Zayed's session | Done |
+| Nov 4 to 9 | Verify Greene access; DINOv2 teacher at 224 px, then KD and CE-only students (val only) | Sharvin (teacher), Zayed (KD) | Not started |
+| Nov 10 to final | PTQ vs trained QAT with matched FP32 control; A100 benchmarks; TensorRT export; report | Both | Not started |
 
 ## Completed milestones and actual results
 
-**Dataset verification (done; no real-data training yet).** Carinthia's Zenodo record confirms 4,591 images, 134 MB, CC BY 4.0, labels 1..6 with 8 images in class 2 and 4 in class 5. Two findings are handled in the data module: the right-edge black border is 3 px for defect classes and 2 px for no-defect, so it leaks the label and is cropped; classes 2 and 5 are too small to split, so macro-F1 is reported over six and over the four populated classes, with the 1-point target judged on the latter (`docs/PLAN.md`). NFFA-Europe's live record is 25,430 images / 16.7 GB (proposal: 21,169 / 13.6 GB); a two-category subset will be used.
+**Real dataset verified (done; no real-data model results yet).** Public Zenodo 10715190 `data.zip`: 133,840,870 bytes, md5 matches the record, sha256 recorded. 4,591 grayscale 480 x 480 JPEGs, 0 missing. Measured classes: c1 55, c2 8, c3 4,008 (87.3%), c4 289, c5 4, c6 (no defect) 227, so class 3, not class 6, is the majority. The right-edge black border is 3 px on defect classes and 2 px on 213 of 227 no-defect images (16 exceptions overall); the loader crops 4 px. Seed-42 split (train/val/test): 3,215/688/688, with classes 2 and 5 at 6/1/1 and 2/1/1, so each has one test image and its F1 is a single-image outcome; the accuracy target is judged on four-class macro-F1 (classes 1, 3, 4, 6). A coarse 8x8 perceptual-hash near-duplicate check chained 3,123 images into one group and was rejected as invalid on these low-texture images; a two-stage pixel-correlation detector found 1 duplicate pair (kept in train). A linear probe on edge strips (train split only) found no evidence of border-specific leakage after the crop (class 6 vs rest AUC 0.993 right strip vs 0.986 left control; difference +0.007, 95% CI -0.005 to +0.022), which is not proof of absence; the uncropped positive control scores 1.000. The test split has not been read by any model.
 
-**Pipeline implemented and exercised end to end (done; synthetic data, CPU).** The repository holds the data loader with rare-class-aware splits, teacher fine-tune, KD with a temperature/alpha sweep, PTQ and QAT with Q/DQ ONNX export, a benchmark harness (eager, torch.compile, ONNX Runtime, TensorRT runner), a roofline counter, six unsubmitted Slurm scripts and 103 passing CPU tests. On Nov 3 the whole chain ran on a 582-image synthetic stand-in with Carinthia's imbalance pattern (64 px; resnet18 as stand-in teacher, since DINOv2 weights cannot be downloaded there), in an isolated `data_synthetic/` root, reproducible with `scripts/run_synthetic_smoke.sh`. The run exposed and fixed three integration bugs, each now covered by a regression test (teacher and KD transforms expected tensors but got PIL images; the bench loader ignored the KD checkpoint key, so student benches had run on random weights). The table proves the pipeline, not anything about SEM defects.
+**Pipeline and review fix pack (done; CPU).** Data loader and splits, teacher fine-tune, KD, PTQ and trained QAT with Q/DQ ONNX export, benchmark harness (eager, torch.compile, ONNX Runtime; TensorRT runner written, never executed) and roofline counter, with 178 passing CPU tests. A three-reviewer audit found defects that would have broken or corrupted the first GPU runs (three conflicting data roots, a broken checkpoint chain, non-strict loading, INT8 calibration without preprocessing, student benchmarks that had silently run on random weights, and a possible silent CPU fallback); all are fixed with regression tests. A default-path smoke run on the real data (tiny models, 1 epoch, CPU) exercised teacher, KD, export and benchmark end to end; real-image parity of ONNX Runtime vs eager passed (max abs logit diff 1.9e-6, 100% top-1).
 
-| Model (synthetic, 64 px; paths under results/synthetic_cpu_2026-11-03/artifacts/) | Precision | Device | Macro-F1 (6) | Macro-F1 (4) | Images/sec, bs 32 | p99 (ms), bs 32 | Source |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| resnet18 stand-in teacher, 4 epochs | FP32 eager | CPU | 0.635 | 0.952 | 303 | 140 | teacher_synth_resnet18_64/, bench_synth_teacher_* |
-| EfficientNet-B0 student, KD 4 epochs | FP32 eager | CPU | 0.504 (val) / 0.495 (test) | 0.756 (val) / 0.671 (test) | 311 | 132 | distill_synth_effb0_64/, quant_*, bench_*_eager_cpu/ |
-| same student, torch.compile / ONNX Runtime | FP32 | CPU | same weights | same weights | 443 / 847 | 92 / 44 | bench_synth_student_effb0_{compile,ort}_cpu/ |
-| student, PTQ (FX, fbgemm, min/max, 128 calib imgs) | INT8 (CPU) | CPU | 0.132 (test) | 0.198 (test) | n/a | n/a | quant_synth_effb0_64/quant_smoke.json |
-| student, fake-quant QAT (+26 steps) | INT8 fake-quant (CPU) | CPU | 0.540 (test) | 0.810 (test) | n/a | n/a | quant_synth_effb0_64/quant_smoke.json |
-| DINOv2 ViT-B/14 teacher, 224 px (planned) | FP32 | A100 | TBD | TBD | TBD | TBD | results/teacher_fp32_224/ |
+| Synthetic pipeline check (582 images, 64 px, CPU; not SEM evidence) | Precision | Macro-F1 (6), test | Macro-F1 (4), test | Images/sec, bs 32 | p99 (ms) | Peak mem |
+| --- | --- | --- | --- | --- | --- | --- |
+| resnet18 stand-in teacher, 4 epochs | FP32 eager | 0.635 | 0.952 | 303 | 140 | n/a (CPU) |
+| EfficientNet-B0 student, KD 4 epochs (eager / compile / ORT) | FP32 | 0.495 | 0.671 | 311 / 443 / 847 | 132 / 92 / 44 | n/a (CPU) |
+| same student, CPU PTQ (fbgemm, min/max) | INT8 (CPU) | 0.132 | 0.198 | n/a | n/a | n/a |
+| same student, fake-quant QAT, 26 extra steps | INT8 sim. (CPU) | 0.540 | 0.810 | n/a | n/a | n/a |
 
-Observations: (1) six-class macro-F1 is dominated by the two rare classes (F1 = 0 for every model) at 0.95 accuracy, hence the four-class headline metric; (2) EfficientNet-B0 has 4.6x fewer FLOPs than resnet18 at 64 px (0.064 vs 0.296 GFLOPs/image) yet the same eager CPU throughput (311 vs 303 img/s; depthwise convolutions, 2.0 vs 5.8 FLOP/byte), so the gain needs a fused backend: ONNX Runtime gives 2.7x and torch.compile 1.4x over eager (CPU timings vary about 20% between runs); (3) min/max PTQ on an undertrained student collapses (0.20 accuracy) while fake-quant QAT recovers (with 26 extra steps); (4) DINOv2 ViT-B/14 at 224 px is 46.3 GFLOPs, 724x the student. Q/DQ export: 164 Q + 164 DQ nodes, verified by ONNX Runtime.
+Source: `results/synthetic_cpu_2026-11-03/` (single runs, about 20% CPU timing variance). Speed columns are CPU only and are not evidence for the GPU targets. ORT and compile rows are admitted on real-image parity (`08_parity_check.log`); the old noise-based harness parity did not pass and was replaced. QAT outscored its FP32 parent because it trained 26 extra steps, so this run does not isolate quantization; the real comparison uses trained QAT vs matched PTQ, with an FP32 control trained for the same steps.
 
 ## Remaining bottlenecks
 
-- **No real data and no GPU run yet.** `data.zip` (134 MB) is not on Greene scratch, so native image size and the counts of classes 1, 3, 4, 6 are unknown (`scripts/verify_dataset.py` fills them); the Oct 20 to Nov 2 milestone slipped (HW3, Oct 28).
-- **Slurm partition and weights.** Sbatch partitions are placeholders; the Oct 12 course email names an OOD setting `c12m85-a100-1`, which direct `sbatch` may not accept (verify with `sinfo`, `sacctmgr`). DINOv2 weights must be pre-downloaded on a login node.
-- **TensorRT INT8 unexercised; parity protocol.** The TensorRT path has never executed (fallback: ONNX Runtime CUDA EP, reported as such); CPU INT8 numbers are accuracy evidence only. The harness's parity check feeds N(0,1) noise, on which this BatchNorm network emits logits near 16,000 and ONNX Runtime / torch.compile differ from eager by 6.5% / 8.7% relative at 96.9% top-1 agreement, so that check is uninformative; on 32 real test images both match eager to 3e-4 absolute (1.7e-6 relative) at 100% top-1 (`08_parity_check.log`). The harness must use real images (`scripts/parity_check.py` does).
+- **GPU access unverified.** No Greene partition, account association, module set or container has been checked; every Slurm partition line is a placeholder. No teacher can be trained until this is verified. DINOv2 weights must be pre-downloaded on a login node.
+- **TensorRT and GPU memory unexercised.** Engine builds, ORT CUDA/TensorRT providers and NVML memory have never run; INT8 accuracy so far is CPU only. Fallback: ONNX Runtime CUDA, reported as such.
+- **Data caveats.** Class 3 dominates accuracy; val holds only 8 c1 and 34 c6 images. The leak probe has little headroom because class 6 is separable from any image edge, and the bottom strip scores above the control (likely content); a saliency check is planned after training. Duplicate-detector recall is unmeasured.
 
 ## Contributions by each teammate
 
 ### Al-Zayed Al-Hassan (aa13489)
 
-- Proposal text; dataset and citation verification (`docs/DATASET_NOTES.md`); repository, conventions, package, 103 tests, plan, briefs, Slurm scripts (commits cbc76bf onward; GitHub repo, invitation to Sharvin); Nov 3 synthetic CPU end-to-end run, three integration fixes, quantization and parity drivers, reproduction script (`results/synthetic_cpu_2026-11-03/`, `scripts/`); this draft.
+- Proposal text; repository, conventions, 178 tests, plan and Slurm scripts (AI-assisted, under his direction); synthetic CPU pipeline run; three-reviewer audit and fix pack; real-data download, verification, split and leak probe (`results/real_data_2026-11-03/`, `splits/carinthia_seed42.json`); this draft.
 
 ### Sharvin Gavad (sg9469)
 
-- Authored `HPML_Project_Ideas_Ranked.pdf` (byline @Sharvin, dated Oct 14, 2026; provided to Zayed that day), which ranked eight ideas and proposed the SEM defect classifier with distillation, QAT and TensorRT on Carinthia as its top pick; that pick became the project. No other contribution is evidenced in the repository or in materials seen by this draft's author; no commits yet. Owns the data download, verification and teacher fine-tune milestone (`results/verify_dataset/`, `results/teacher_fp32_224/`).
+- Authored the ranked project-ideas document (Oct 14) whose top pick, SEM defect classification with KD, QAT and TensorRT on Carinthia, became the project. Further assigned work (teacher fine-tune, export) is scheduled in Milestones.
 
 ## References
 

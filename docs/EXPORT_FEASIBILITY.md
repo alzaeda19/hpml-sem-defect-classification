@@ -13,6 +13,32 @@ acceleration is a TensorRT engine (or ONNX Runtime with the TensorRT / CUDA exec
 provider) timed on the A100. Every number in the midpoint and final report must be
 labeled with the device and runtime it came from.
 
+## Labelled workflow (2026-11-03)
+
+`python -m semdefect.quant.cli <cmd>` (defaults: canonical paths in `semdefect.common.paths`), all
+outputs under `results/export_effb0/`, each step with a JSON record and `provenance/<step>/provenance.json`:
+
+| Step | Output | Label | What it is |
+| --- | --- | --- | --- |
+| `calib-ids` | `calibration_ids.json` | n/a | 512 (default) train-split file names, class-stratified (proportional, at least 1 per present class, largest remainder), `numpy.default_rng(seed)`; val/test names rejected; split sha256 recorded; file sha256 in provenance |
+| `export-fp32` | `student_fp32.onnx` | `fp32` | strict load (`pretrained=False`, `load_state_strict`) of `results/distill_effb0/best.pt` |
+| `ptq-export` | `student_qdq_ptq.onnx` | `ptq_calibrated` | `insert_fake_quant` + calibration on the fixed ids with `build_transforms(img, train=False)`, shuffle off, ZERO training steps. This is PTQ |
+| `qat-train --steps N` | `qat_trained/best.pt` (key `qat_state_dict`, metadata: label, steps, best_step, loss, lr, calibration ids sha256) | `qat_trained` | the ptq_calibrated model fine-tuned N AdamW steps with the stated loss (`ce`, or `ce+kd` with the teacher), seeded batch order; selected on VAL macro_f1_4 over eval steps (step 0 excluded) |
+| `fp32-control --steps N` | `fp32_control/best.pt` | `fp32_control` | same N, loss, lr, batch order and selection, no fake quant: separates quantization from extra training |
+| `qat-export` | `student_qdq_qat.onnx` | `qat_trained` | strict load of the QAT checkpoint |
+| `trt-commands` | stdout | n/a | the canonical trtexec commands (below) |
+
+The comparison of interest is trained QAT vs matched PTQ; fp32 and fp32_control are context, and QAT
+is not required to beat fp32. Accuracy of exported graphs: `scripts/eval_onnx.py` (onnxruntime, VAL by
+default, `--split test` only for the final evaluation; writes `metrics.json` with macro_f1_4 and per-class
+F1). `evaluate_trt_engine` / `eval_onnx.py --engine` exist but are UNTESTED here.
+
+Engines (`semdefect.quant.export.canonical_engines`, built by `scripts/slurm/quant_export_trt.sbatch`):
+`student_{fp32,fp16}_b64.engine` from `student_fp32.onnx`, `student_int8_ptq_b64.engine` from
+`student_qdq_ptq.onnx`, `student_int8_qat_b64.engine` from `student_qdq_qat.onnx` (profile min 1, opt 64,
+max 64), and the matching `_b1.engine` files (1/1/1). Always `.engine`, never `.plan`. fp32 engines use
+`--noTF32`; INT8 engines use `--int8 --fp16` with the Q/DQ graph and no `--calib` (explicit quantization).
+
 ## Path table
 
 | Path | Verified here | How verified | Requires A100 | Evidence of GPU INT8 acceleration | Fallback |
@@ -28,7 +54,20 @@ labeled with the device and runtime it came from.
 | trtexec INT8 with calibration cache (implicit quantization, fp32 ONNX + `--calib`) | No | command string only (`build_trt_command`, contains `--int8 --calib=...`); the cache must be built on Greene with polygraphy or an IInt8Calibrator over train images | Yes | Yes (engine timing on A100) | trtexec INT8 from Q/DQ |
 | trtexec INT8 from Q/DQ (explicit quantization, fake-quant ONNX, `--int8` without `--calib`) | No | command string only; the Q/DQ ONNX input is verified here | Yes | Yes (engine timing on A100) | fp16 engine (`--fp16`) if INT8 layers are rejected; record which layers fell back from the `--verbose` log |
 
-## What was actually run here
+## Verified on CPU here vs untested (2026-11-03)
+
+Verified (CPU, synthetic data, `tests/test_quant_*.py`): calibration id determinism / train-only /
+stratification; calibration uses the eval transform; strict student loading with `pretrained=False`
+and fail-closed key mismatch; ptq-export, qat-train, fp32-control, qat-export end to end with labels,
+checkpoint key `qat_state_dict` and metadata; Q/DQ ONNX for PTQ and QAT; `eval_onnx.py` on VAL with
+the CPU EP; `.engine` naming and b64 / b1 profiles in the generated trtexec commands; fake-quant
+buffers now stay on the model's device (calibration on CUDA no longer mixes CPU constants; the CUDA
+path itself is untested here). CPU EP accuracy of Q/DQ graphs is accuracy evidence only.
+
+Untested (needs A100 + TensorRT): every trtexec build, INT8 engine accuracy (`evaluate_trt_engine`),
+QAT training on CUDA, ORT CUDA / TensorRT EP. No real-data accuracy numbers exist from this workstream.
+
+## What was actually run here (2026-10-26, historical)
 
 ```
 python3 -m pytest tests/test_quant_*.py -q
@@ -100,6 +139,7 @@ Details behind the "Yes" entries:
 
 ## What could not be done here
 
+- The trtexec builds in the old sbatch wrote `.plan` files with max batch 32; that is fixed (`.engine`, b64 + b1).
 - No TensorRT engine was built, no INT8 GPU latency exists yet. The sbatch script and
   `build_trt_command` produce the exact commands; results go into this file after the first
   Greene run (success or failure, with the trtexec log excerpt).

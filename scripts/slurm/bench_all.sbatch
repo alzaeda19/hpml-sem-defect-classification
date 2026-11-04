@@ -1,111 +1,130 @@
 #!/bin/bash
 #SBATCH --job-name=semdefect_bench_all
 #SBATCH --account=ece_gy_9143_b-2026fa
-#SBATCH --partition=gpu
+# UNVERIFIED PLACEHOLDER partition: sbatch rejects this value on purpose. Verify on a Greene login node
+# (sinfo -o "%P %G %a"; sacctmgr show assoc user=$USER format=account,partition) and set it by hand.
+#SBATCH --partition=UNVERIFIED_SET_ME
 #SBATCH --gres=gpu:a100:1
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=32G
 #SBATCH --time=02:00:00
-#SBATCH --output=logs/bench_all_%j.out
-#SBATCH --error=logs/bench_all_%j.err
-#
-# Workstream 5: full benchmark sweep on one A100.
-#   teacher  : eager fp32                       (baseline row of the results table)
-#   student  : eager fp32, eager bf16, torch.compile, ORT CUDA, ORT TensorRT EP, native TensorRT
-# Every student backend is parity-checked against student eager fp32 (parity.json next to bench.csv).
-# Not submitted by any agent; the owner runs `sbatch scripts/slurm/bench_all.sbatch` by hand.
+#SBATCH --output=logs/%x_%j.out
+#SBATCH --error=logs/%x_%j.err
+# Workstream 5: full benchmark sweep on one A100, canonical inputs (semdefect.common.paths):
+#   teacher results/teacher_dinov2_224/best.pt, student results/distill_effb0/best.pt,
+#   ONNX / engines results/export_effb0/ (from scripts/slurm/quant_export_trt.sbatch).
+# Every run executes; the job exits 1 at the end if ANY REQUIRED run failed (missing input, backend
+# unavailable, GPU provider not active, every batch size failed). Optional runs are listed explicitly.
+# Parity: primary on real VAL images, N(0,1) noise only as a secondary diagnostic (parity.json).
+# One memory scope for every row (MEM_SCOPE, default nvml_process); TF32 explicit (TF32, default off).
+# NOT submitted by any agent. Submit by hand: sbatch scripts/slurm/bench_all.sbatch
+# BEFORE sbatch: run `mkdir -p logs` from the repo root. The #SBATCH --output/--error paths under logs/
+# are opened by Slurm at submit/start time, before this script runs, so the mkdir below is too late.
+# Submit from the repo root (the directory holding pyproject.toml); the guard below exits 2 otherwise.
 set -euo pipefail
 
-# ---- modules (placeholders; adjust to the cluster's module names) --------------------
-module purge
-module load cuda/12.4.1          # PLACEHOLDER
-module load cudnn/9.1.0-cuda12   # PLACEHOLDER
-module load tensorrt/10.3        # PLACEHOLDER, only needed for --backend trt
-module load anaconda3/2024.02    # PLACEHOLDER
-source activate semdefect        # PLACEHOLDER: conda env with torch, timm, onnxruntime-gpu, tensorrt
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+if [[ ! -f pyproject.toml ]]; then
+  echo "error: run from the repo root (no pyproject.toml in $(pwd))" >&2
+  exit 2
+fi
+mkdir -p logs results
 
-# ---- config ----------------------------------------------------------------------------
-PROJECT_DIR="${PROJECT_DIR:-$SLURM_SUBMIT_DIR}"
-cd "$PROJECT_DIR"
-export PYTHONPATH="$PROJECT_DIR/src:${PYTHONPATH:-}"
-export OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-8}"
-export CUBLAS_WORKSPACE_CONFIG=:4096:8
+# ---- environment (same container as quant_export_trt.sbatch; USE_CONTAINER=0 for a host env) ----
+USE_CONTAINER="${USE_CONTAINER:-1}"
+SIF="${SIF:-${SCRATCH:-$HOME}/containers/tensorrt_24.08-py3.sif}"     # needs onnxruntime-gpu, tensorrt, pynvml in the overlay
+OVERLAY="${OVERLAY:-${SCRATCH:-$HOME}/overlay-semdefect.ext3}"
+py() {
+  if [[ "$USE_CONTAINER" == 1 ]]; then
+    singularity exec --nv --overlay "${OVERLAY}:ro" "$SIF" /bin/bash -c \
+      'source /ext3/env.sh && cd "$0" && PYTHONPATH=src OMP_NUM_THREADS='"${SLURM_CPUS_PER_TASK:-8}"' python "$@"' "$PWD" "$@"
+  else
+    PYTHONPATH=src OMP_NUM_THREADS="${SLURM_CPUS_PER_TASK:-8}" python "$@"
+  fi
+}
 
-DATE="$(date +%Y%m%d_%H%M)"
-OUT_ROOT="results/bench_${DATE}"
+# ---- config -------------------------------------------------------------------------------------
+OUT_ROOT="${OUT_ROOT:-results/bench_$(date +%Y%m%d_%H%M)}"
 BATCHES="${BATCHES:-1,2,4,8,16,32,64}"
 IMG_SIZE="${IMG_SIZE:-224}"
 WARMUP="${WARMUP:-20}"
 ITERS="${ITERS:-100}"
 SEED="${SEED:-0}"
-
+TF32="${TF32:-off}"
+MEM_SCOPE="${MEM_SCOPE:-nvml_process}"     # one scope for every row; torch_allocator if NVML cannot see the process
 TEACHER_NAME="${TEACHER_NAME:-dinov2_vitb14}"
-TEACHER_CKPT="${TEACHER_CKPT:-results/teacher/best.pt}"                 # from WS2
+TEACHER_CKPT="${TEACHER_CKPT:-results/teacher_dinov2_224/best.pt}"
 STUDENT_NAME="${STUDENT_NAME:-efficientnet_b0}"
-STUDENT_CKPT="${STUDENT_CKPT:-results/distill/best.pt}"                 # from WS3
-STUDENT_ONNX="${STUDENT_ONNX:-results/export/student_fp32.onnx}"       # from WS4
-STUDENT_ENGINE="${STUDENT_ENGINE:-results/export/student_fp16.engine}" # from WS4
+STUDENT_CKPT="${STUDENT_CKPT:-results/distill_effb0/best.pt}"
+EXPORT_DIR="${EXPORT_DIR:-results/export_effb0}"
+CSV="${CSV:-data_real/carinthia/data/carinthia.csv}"
+ROOT="${ROOT:-data_real/carinthia}"
+SPLIT_FILE="${SPLIT_FILE:-splits/carinthia_seed42.json}"
+OPTIONAL_RUNS="${OPTIONAL_RUNS:-student_compile_maxautotune student_ort_trt_ep student_trt_fp32_b64 student_trt_fp32_b1}"
 
-mkdir -p logs "$OUT_ROOT"
-echo "== bench_all  $(date)  host=$(hostname)  job=${SLURM_JOB_ID:-none}"
-echo "   out=$OUT_ROOT batches=$BATCHES img=$IMG_SIZE warmup=$WARMUP iters=$ITERS seed=$SEED"
-echo "   teacher=$TEACHER_NAME ckpt=$TEACHER_CKPT"
-echo "   student=$STUDENT_NAME ckpt=$STUDENT_CKPT onnx=$STUDENT_ONNX engine=$STUDENT_ENGINE"
+mkdir -p "$OUT_ROOT"
+echo "== bench_all $(date -Is) host=$(hostname) job=${SLURM_JOB_ID:-none}"
+echo "   out=$OUT_ROOT batches=$BATCHES img=$IMG_SIZE warmup=$WARMUP iters=$ITERS seed=$SEED tf32=$TF32 mem_scope=$MEM_SCOPE"
+echo "   teacher=$TEACHER_NAME $TEACHER_CKPT student=$STUDENT_NAME $STUDENT_CKPT export=$EXPORT_DIR"
+echo "   parity data: csv=$CSV root=$ROOT split=$SPLIT_FILE (val)"
+echo "   optional runs: $OPTIONAL_RUNS"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv || true
-python -c "import torch; print('torch', torch.__version__, 'cuda', torch.version.cuda, torch.cuda.get_device_name(0))"
-git rev-parse HEAD | tee "$OUT_ROOT/git_commit.txt"
+git rev-parse HEAD 2>/dev/null | tee "$OUT_ROOT/git_commit.txt" || true
 
-COMMON=(--batch-sizes "$BATCHES" --img-size "$IMG_SIZE" --warmup "$WARMUP" --iters "$ITERS" --seed "$SEED" --results-root "$OUT_ROOT")
+COMMON=(--img-size "$IMG_SIZE" --warmup "$WARMUP" --iters "$ITERS" --seed "$SEED" --tf32 "$TF32"
+        --memory-scope "$MEM_SCOPE" --device cuda --results-root "$OUT_ROOT")
+STUDENT=(--model-kind student --model-name "$STUDENT_NAME" --ckpt "$STUDENT_CKPT")
+PARITY=(--parity-against-eager --parity-csv "$CSV" --parity-root "$ROOT" --parity-split-file "$SPLIT_FILE"
+        --parity-split val --parity-n 64)
+INT8_PARITY=(--parity-atol 1e9 --parity-min-top1 0)   # INT8: logits not comparable; report agreement only
+FAILED_REQUIRED=(); FAILED_OPTIONAL=()
 
-run() {  # run <label> <args...>: never abort the whole sweep because one backend is missing
-  local label="$1"; shift
-  echo "---- [$label] python -m semdefect.bench.harness $*"
-  if python -m semdefect.bench.harness "$@"; then
-    echo "---- [$label] ok"
+run() {  # run <name> <harness args...>; required unless <name> is in OPTIONAL_RUNS
+  local name="$1"; shift
+  local kind=required; [[ " $OPTIONAL_RUNS " == *" $name "* ]] && kind=optional
+  echo "---- [$name] ($kind) python -m semdefect.bench.harness --run-name $name $*"
+  local rc=0
+  py -m semdefect.bench.harness --run-name "$name" "$@" "${COMMON[@]}" || rc=$?
+  if (( rc == 0 )); then
+    echo "---- [$name] ok"
+  elif [[ $kind == required ]]; then
+    echo "---- [$name] REQUIRED run FAILED (exit $rc)" >&2; FAILED_REQUIRED+=("$name")
   else
-    echo "---- [$label] FAILED (exit $?), continuing" >&2
+    echo "---- [$name] optional run failed (exit $rc)" >&2; FAILED_OPTIONAL+=("$name")
   fi
 }
 
-# 1. Teacher baseline, FP32 eager
+# Teacher baseline (row 1) and student eager fp32 (reference for every parity check)
 run teacher_eager_fp32 --backend eager --model-kind teacher --model-name "$TEACHER_NAME" --ckpt "$TEACHER_CKPT" \
-    --precision fp32 --run-name teacher_eager_fp32 "${COMMON[@]}"
+    --batch-sizes "$BATCHES" --precision fp32
+run student_eager_fp32 --backend eager "${STUDENT[@]}" --batch-sizes "$BATCHES" --precision fp32
+run student_eager_bf16 --backend eager "${STUDENT[@]}" --batch-sizes "$BATCHES" --precision bf16 --channels-last \
+    "${PARITY[@]}" --parity-atol 0.1 --parity-min-top1 0.99
+run student_compile_default --backend compile "${STUDENT[@]}" --batch-sizes "$BATCHES" --compile-mode default "${PARITY[@]}"
+run student_compile_maxautotune --backend compile "${STUDENT[@]}" --batch-sizes "$BATCHES" --compile-mode max-autotune "${PARITY[@]}"
+# ONNX Runtime (fails closed if the CUDA / TensorRT EP is not the active provider)
+run student_ort_cuda --backend ort "${STUDENT[@]}" --onnx "$EXPORT_DIR/student_fp32.onnx" --batch-sizes "$BATCHES" \
+    --providers CUDAExecutionProvider "${PARITY[@]}"
+run student_ort_trt_ep --backend ort "${STUDENT[@]}" --onnx "$EXPORT_DIR/student_fp32.onnx" --batch-sizes "$BATCHES" \
+    --providers TensorrtExecutionProvider,CUDAExecutionProvider "${PARITY[@]}" --parity-atol 0.1 --parity-min-top1 0.99
+# Native TensorRT engines (UNTESTED runner; parity mandatory). b64 engines take the sweep, b1 engines batch 1.
+for prec in fp32 fp16 int8_ptq int8_qat; do
+  label="${prec%%_*}"
+  extra=(); case "$prec" in
+    fp32) extra=(--parity-atol 1e-2) ;;
+    fp16) extra=(--parity-atol 0.1 --parity-min-top1 0.99) ;;
+    int8*) extra=("${INT8_PARITY[@]}") ;;
+  esac
+  run "student_trt_${prec}_b64" --backend trt "${STUDENT[@]}" --engine "$EXPORT_DIR/student_${prec}_b64.engine" \
+      --precision "$label" --batch-sizes "$BATCHES" "${PARITY[@]}" "${extra[@]}"
+  run "student_trt_${prec}_b1" --backend trt "${STUDENT[@]}" --engine "$EXPORT_DIR/student_${prec}_b1.engine" \
+      --precision "$label" --batch-sizes 1 "${PARITY[@]}" --parity-batch-size 1 "${extra[@]}"
+done
 
-# 2. Student eager FP32 (reference for every parity check)
-run student_eager_fp32 --backend eager --model-kind student --model-name "$STUDENT_NAME" --ckpt "$STUDENT_CKPT" \
-    --precision fp32 --run-name student_eager_fp32 "${COMMON[@]}"
-
-# 3. Student eager BF16 autocast + channels_last
-run student_eager_bf16 --backend eager --model-kind student --model-name "$STUDENT_NAME" --ckpt "$STUDENT_CKPT" \
-    --precision bf16 --channels-last --run-name student_eager_bf16 --parity-against-eager --parity-atol 0.1 "${COMMON[@]}"
-
-# 4. Student torch.compile (default mode; max-autotune as a second row)
-run student_compile --backend compile --model-kind student --model-name "$STUDENT_NAME" --ckpt "$STUDENT_CKPT" \
-    --compile-mode default --run-name student_compile_default --parity-against-eager "${COMMON[@]}"
-run student_compile_mat --backend compile --model-kind student --model-name "$STUDENT_NAME" --ckpt "$STUDENT_CKPT" \
-    --compile-mode max-autotune --run-name student_compile_maxautotune --parity-against-eager "${COMMON[@]}"
-
-# 5. Student ONNX Runtime, CUDA EP
-run student_ort_cuda --backend ort --model-kind student --model-name "$STUDENT_NAME" --ckpt "$STUDENT_CKPT" --onnx "$STUDENT_ONNX" \
-    --providers CUDAExecutionProvider,CPUExecutionProvider --run-name student_ort_cuda --parity-against-eager "${COMMON[@]}"
-
-# 6. Student ONNX Runtime, TensorRT EP (fp32 graph; TRT builds its own engine, first call is slow)
-run student_ort_trt --backend ort --model-kind student --model-name "$STUDENT_NAME" --ckpt "$STUDENT_CKPT" --onnx "$STUDENT_ONNX" \
-    --providers TensorrtExecutionProvider,CUDAExecutionProvider,CPUExecutionProvider --run-name student_ort_trt \
-    --parity-against-eager --parity-atol 0.1 "${COMMON[@]}"
-
-# 7. Student native TensorRT engine (fp16 by default; UNTESTED path, parity is mandatory)
-if [[ -f "$STUDENT_ENGINE" ]]; then
-  run student_trt --backend trt --model-kind student --model-name "$STUDENT_NAME" --ckpt "$STUDENT_CKPT" --engine "$STUDENT_ENGINE" \
-      --precision fp16 --run-name student_trt_fp16 --parity-against-eager --parity-atol 0.1 "${COMMON[@]}"
-else
-  echo "---- [student_trt] skipped: $STUDENT_ENGINE not found"
-fi
-
-# 8. Merge every bench.csv into one table (header once) for the report
-python - "$OUT_ROOT" <<'EOF'
+# Merge every bench.csv into one table (header once) for the report
+py - "$OUT_ROOT" <<'EOF'
 import csv, sys
 from pathlib import Path
 root = Path(sys.argv[1]); rows = []; header = None
@@ -114,9 +133,15 @@ for p in sorted(root.glob("*/bench.csv")):
         r = csv.DictReader(f); header = header or r.fieldnames
         for row in r:
             row["notes"] = f"run={p.parent.name}; " + row["notes"]; rows.append(row)
-with open(root / "bench_all.csv", "w", newline="") as f:
-    w = csv.DictWriter(f, fieldnames=header); w.writeheader(); w.writerows(rows)
+if header:
+    with open(root / "bench_all.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=header); w.writeheader(); w.writerows(rows)
 print(f"merged {len(rows)} rows into {root / 'bench_all.csv'}")
 EOF
 
-echo "== bench_all done $(date)"
+echo "== optional runs failed: ${FAILED_OPTIONAL[*]:-none}"
+if (( ${#FAILED_REQUIRED[@]} )); then
+  echo "== REQUIRED runs failed: ${FAILED_REQUIRED[*]}" >&2
+  exit 1
+fi
+echo "== bench_all done $(date -Is): every required run succeeded"

@@ -1,14 +1,16 @@
-"""CPU quantization smoke: FP32 student vs CPU INT8 PTQ vs fake-quant QAT, plus Q/DQ ONNX export.
+"""CPU quantization smoke on the labelled paths: fp32, CPU INT8 (torch.ao PTQ), ptq_calibrated,
+qat_trained, fp32_control, plus fp32 / Q/DQ ONNX export and ONNX Runtime CPU scoring.
 
-Everything here runs on CPU. CPU INT8 numbers are ACCURACY evidence only; they say nothing
-about GPU INT8 speed (that needs TensorRT on an A100, see docs/EXPORT_FEASIBILITY.md).
+Everything here runs on CPU and is labelled so. CPU INT8 and ORT CPU EP numbers are ACCURACY
+evidence only; they say nothing about GPU INT8 speed (that needs TensorRT on an A100, see
+docs/EXPORT_FEASIBILITY.md). All scores are on VAL; the test split is evaluated only with
+`--final-test`, reserved for the single final evaluation.
 
-    PYTHONPATH=src python3 scripts/quant_smoke.py \
-        --student-ckpt results/distill_synth_effb0_64/best.pt \
-        --csv data/carinthia.csv --root . --split-file data/splits_seed42.json \
-        --out results/quant_synth_effb0_64
+    PYTHONPATH=src python3 scripts/quant_smoke.py --student-ckpt results/distill_synth_effb0_64/best.pt \
+        --csv <root>/data/carinthia.csv --root <root> --split-file <splits.json> --out results/quant_synth_effb0_64
 
-Writes <out>/quant_smoke.json with the three evaluation reports, the export result and timings.
+Writes into <out>: calibration_ids.json, student_fp32.onnx, student_qdq_ptq.onnx, student_qdq_qat.onnx,
+qat_trained/best.pt, fp32_control/best.pt, the per-step JSON and provenance, and quant_smoke.json.
 """
 from __future__ import annotations
 
@@ -18,109 +20,104 @@ import json
 import time
 from pathlib import Path
 
-import torch
-import torch.nn.functional as F
-from torch.utils.data import DataLoader
-
-from semdefect import CLASS_NAMES, NUM_CLASSES
-from semdefect.common.metrics import classification_report, macro_f1_drop
+from semdefect.common.metrics import macro_f1_drop
 from semdefect.common.seed import seed_everything
-from semdefect.data import CarinthiaDataset, build_transforms
-from semdefect.distill import build_student
-from semdefect.quant import (calibrate_fake_quant, count_qdq_nodes, export_onnx, insert_fake_quant, ptq_cpu)
+from semdefect.quant import ptq_cpu
+from semdefect.quant import workflow as wf
+from semdefect.quant.evaluate import evaluate_onnx, evaluate_torch
+from semdefect.quant.qat import available_backends
 
 
-def evaluate(model, loader):
-    model.eval()
-    ys, ps = [], []
-    with torch.no_grad():
-        for x, y in loader:
-            ps.append(model(x).argmax(1))
-            ys.append(y)
-    r = classification_report(torch.cat(ys).numpy(), torch.cat(ps).numpy(), NUM_CLASSES, CLASS_NAMES)
-    return r.as_dict()
+def _short(rep: dict) -> dict:
+    return {"macro_f1_4": rep["macro_f1_4"], "macro_f1": rep["macro_f1"], "accuracy": rep["accuracy"],
+            "per_class_f1": {k: v["f1"] for k, v in rep["per_class"].items()}, "n_images": rep["n_images"],
+            "provider": rep.get("provider")}
 
 
-def main():
-    p = argparse.ArgumentParser()
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--student-ckpt", required=True)
-    p.add_argument("--csv", default="data/carinthia.csv")
-    p.add_argument("--root", default=".")
-    p.add_argument("--split-file", default="data/splits_seed42.json")
+    p.add_argument("--csv", required=True)
+    p.add_argument("--root", required=True)
+    p.add_argument("--split-file", required=True)
     p.add_argument("--out", required=True)
-    p.add_argument("--qat-epochs", type=int, default=1)
-    p.add_argument("--qat-lr", type=float, default=1e-4)
-    p.add_argument("--calib-batches", type=int, default=8)
+    p.add_argument("--img-size", type=int, default=None, help="default: checkpoint img_size")
+    p.add_argument("--n-calib", type=int, default=64)
+    p.add_argument("--qat-steps", type=int, default=20, help="same N for qat_trained and fp32_control")
+    p.add_argument("--eval-every", type=int, default=10)
+    p.add_argument("--lr", type=float, default=1e-4)
+    p.add_argument("--batch-size", type=int, default=16)
+    p.add_argument("--loss", choices=["ce"], default="ce", help="KD needs a teacher; use the quant CLI for ce+kd")
     p.add_argument("--seed", type=int, default=42)
-    a = p.parse_args()
+    p.add_argument("--skip-torchao", action="store_true", help="skip the torch.ao CPU INT8 PTQ row")
+    p.add_argument("--final-test", action="store_true", help="ALSO score the test split (final evaluation only)")
+    a = p.parse_args(argv)
     seed_everything(a.seed)
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    ck = torch.load(a.student_ckpt, map_location="cpu", weights_only=False)
-    name, img = ck["student_name"], int(ck["img_size"])
-    sd = ck["student_state_dict"]
-    fp32 = build_student(name, num_classes=NUM_CLASSES, pretrained=False, img_size=img)
-    fp32.load_state_dict(sd)
-    fp32.eval()
-
-    tf_eval, tf_train = build_transforms(img, train=False), build_transforms(img, train=True)
-    mk = lambda split, tf: CarinthiaDataset(a.csv, a.root, split_file=a.split_file, split=split, transform=tf)  # noqa: E731
-    train_loader = DataLoader(mk("train", tf_train), batch_size=16, shuffle=True)
-    calib_loader = DataLoader(mk("train", tf_eval), batch_size=16, shuffle=False)
-    test_loader = DataLoader(mk("test", tf_eval), batch_size=32, shuffle=False)
-    example = next(iter(calib_loader))[0][:2]
-    res = {"student": name, "img_size": img, "device": "cpu", "data": "SYNTHETIC (semdefect.common.synthetic)",
-           "note": "CPU INT8 accuracy only; not evidence of GPU INT8 speed"}
+    fp32, info = wf.load_student(a.student_ckpt, img_size=a.img_size)
+    img = info["img_size"]
+    spec = wf.DataSpec(a.csv, a.root, a.split_file, img)
+    val = wf.eval_loader(spec, "val", 32)
+    res: dict = {"student": info["student_name"], "img_size": img, "device": "cpu", "eval_split": "val",
+                 "note": "CPU only. INT8 rows are accuracy evidence, not GPU INT8 speed evidence.",
+                 "labels": {"fp32": "student as loaded", "cpu_int8_ptq_torchao": "torch.ao FX PTQ, CPU INT8 kernels",
+                            wf.LABEL_PTQ: "fake quant calibrated, 0 training steps (PTQ)",
+                            wf.LABEL_QAT: f"PTQ model fine-tuned {a.qat_steps} steps, {a.loss}, val-selected",
+                            wf.LABEL_FP32_CONTROL: f"fp32 fine-tuned {a.qat_steps} steps, {a.loss}, val-selected"},
+                 "torch": {}, "onnx_cpu_ep": {}, "timings_s": {}}
+    res["torch"]["fp32"] = _short(evaluate_torch(fp32, val))
 
     t = time.perf_counter()
-    res["fp32"] = evaluate(fp32, test_loader)
-    res["fp32_eval_s"] = round(time.perf_counter() - t, 2)
+    e32 = wf.run_export_fp32(a.student_ckpt, out, img_size=img)
+    ptq = wf.run_ptq_export(a.student_ckpt, spec, out, n_calib=a.n_calib, seed=a.seed)
+    res["timings_s"]["export_fp32_and_ptq"] = round(time.perf_counter() - t, 2)
+    res["calibration_ids"] = ptq["calibration_ids"]
+    res["qdq_nodes_ptq"] = [ptq["export"]["n_quantize_linear"], ptq["export"]["n_dequantize_linear"]]
 
-    # PTQ (FX graph mode, fbgemm, minmax observer for speed)
+    if not a.skip_torchao and "fbgemm" in available_backends():
+        dl, _, _ = wf.calib_loader(spec, out, a.n_calib, a.seed)
+        example = next(iter(dl))[0][:2]
+        int8, st = ptq_cpu(copy.deepcopy(fp32), dl, backend="fbgemm", example_input=example, observer="minmax")
+        res["torch"]["cpu_int8_ptq_torchao"] = _short(evaluate_torch(int8, val))
+        res["torchao_ptq_stats"] = {k: v for k, v in st.items() if isinstance(v, (int, float, str, bool))}
+
+    cfg = wf.FinetuneConfig(steps=a.qat_steps, lr=a.lr, batch_size=a.batch_size, eval_every=a.eval_every,
+                            loss=a.loss, seed=a.seed, device="cpu")
     t = time.perf_counter()
-    int8_ptq, ptq_stats = ptq_cpu(copy.deepcopy(fp32), calib_loader, backend="fbgemm",
-                                  max_batches=a.calib_batches, example_input=example, observer="minmax")
-    res["ptq_stats"] = {k: v for k, v in ptq_stats.items() if isinstance(v, (int, float, str, bool))}
-    res["ptq_int8_cpu"] = evaluate(int8_ptq, test_loader)
-    res["ptq_time_s"] = round(time.perf_counter() - t, 2)
+    qat = wf.run_finetune("qat", a.student_ckpt, spec, out, cfg, n_calib=a.n_calib)
+    ctl = wf.run_finetune("fp32_control", a.student_ckpt, spec, out, cfg, n_calib=a.n_calib)
+    res["timings_s"]["qat_and_control"] = round(time.perf_counter() - t, 2)
+    res["torch"][wf.LABEL_PTQ] = qat["history"][0]["val"]  # step 0 of QAT is exactly the PTQ model
+    res["torch"][wf.LABEL_QAT] = {**qat["history"][[h["step"] for h in qat["history"]].index(qat["best_step"])]["val"],
+                                  "best_step": qat["best_step"]}
+    res["torch"][wf.LABEL_FP32_CONTROL] = {**ctl["history"][[h["step"] for h in ctl["history"]].index(ctl["best_step"])]["val"],
+                                           "best_step": ctl["best_step"]}
+    qx = wf.run_qat_export(qat["checkpoint"]["path"], out)
 
-    # QAT via backend-independent fake quant (the TensorRT export-grade path)
-    t = time.perf_counter()
-    qat = insert_fake_quant(copy.deepcopy(fp32))
-    res["calib_stats"] = calibrate_fake_quant(qat, calib_loader, max_batches=a.calib_batches)
-    opt = torch.optim.AdamW(qat.parameters(), lr=a.qat_lr)
-    qat.train()
-    steps = 0
-    for _ in range(a.qat_epochs):
-        for x, y in train_loader:
-            opt.zero_grad()
-            loss = F.cross_entropy(qat(x), y)
-            loss.backward()
-            opt.step()
-            steps += 1
-    res["qat_steps"] = steps
-    res["qat_fakequant_cpu"] = evaluate(qat, test_loader)
-    res["qat_time_s"] = round(time.perf_counter() - t, 2)
+    for label, onnx_name in (("fp32", wf.FP32_ONNX), (wf.LABEL_PTQ, wf.PTQ_ONNX), (wf.LABEL_QAT, wf.QAT_ONNX)):
+        res["onnx_cpu_ep"][label] = _short(evaluate_onnx(out / onnx_name, val, ["CPUExecutionProvider"]))
+    base = res["onnx_cpu_ep"]["fp32"]["macro_f1_4"]
+    for label in (wf.LABEL_PTQ, wf.LABEL_QAT):
+        res["onnx_cpu_ep"][label]["macro_f1_4_drop_points_vs_fp32"] = macro_f1_drop(base, res["onnx_cpu_ep"][label]["macro_f1_4"])
+    res["qat_vs_ptq_macro_f1_4_points"] = 100.0 * (res["onnx_cpu_ep"][wf.LABEL_QAT]["macro_f1_4"]
+                                                   - res["onnx_cpu_ep"][wf.LABEL_PTQ]["macro_f1_4"])
+    res["exports"] = {"fp32": e32["onnx"], wf.LABEL_PTQ: ptq["onnx"], wf.LABEL_QAT: qx["onnx"]}
 
-    for k in ("ptq_int8_cpu", "qat_fakequant_cpu"):
-        res[k]["macro_f1_drop_points_vs_fp32"] = macro_f1_drop(res["fp32"]["macro_f1"], res[k]["macro_f1"])
+    if a.final_test:
+        test = wf.eval_loader(spec, "test", 32)
+        res["final_test_onnx_cpu_ep"] = {label: _short(evaluate_onnx(out / n, test, ["CPUExecutionProvider"]))
+                                         for label, n in (("fp32", wf.FP32_ONNX), (wf.LABEL_PTQ, wf.PTQ_ONNX),
+                                                          (wf.LABEL_QAT, wf.QAT_ONNX))}
 
-    # Export: FP32 ONNX and Q/DQ ONNX
-    t = time.perf_counter()
-    e32 = export_onnx(fp32, img, out / f"{name}_fp32.onnx")
-    eq = export_onnx(qat.eval(), img, out / f"{name}_qdq.onnx")
-    res["export_fp32"] = {k: v for k, v in vars(e32).items() if isinstance(v, (int, float, str, bool))}
-    res["export_qdq"] = {k: v for k, v in vars(eq).items() if isinstance(v, (int, float, str, bool))}
-    res["qdq_nodes"] = dict(zip(("QuantizeLinear", "DequantizeLinear"), count_qdq_nodes(out / f"{name}_qdq.onnx")))
-    res["export_time_s"] = round(time.perf_counter() - t, 2)
-
-    (out / "quant_smoke.json").write_text(json.dumps(res, indent=2))
-    summary = {k: (res[k]["macro_f1"], res[k]["accuracy"]) for k in ("fp32", "ptq_int8_cpu", "qat_fakequant_cpu")}
-    print("SYNTHETIC / CPU quant smoke (macro_f1, accuracy):", json.dumps(summary, indent=1))
-    print("Q/DQ nodes:", res["qdq_nodes"], "| exporters:", e32.exporter, eq.exporter)
+    (out / "quant_smoke.json").write_text(json.dumps(res, indent=2, default=str))
+    summary = {k: round(v["macro_f1_4"], 4) for k, v in res["onnx_cpu_ep"].items()}
+    print("CPU quant smoke, VAL macro_f1_4 (ORT CPU EP):", json.dumps(summary))
+    print("torch VAL macro_f1_4:", json.dumps({k: round(v["macro_f1_4"], 4) for k, v in res["torch"].items()}))
     print("wrote", out / "quant_smoke.json")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

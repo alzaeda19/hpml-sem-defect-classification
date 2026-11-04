@@ -10,10 +10,25 @@ Two families of paths live here and must not be confused in any report:
    fake-quant path in `qat.py`) or as an FP32 ONNX graph plus a calibration cache
    (implicit precision, built with trtexec on Greene). Only a TensorRT engine run on an
    A100 is evidence of GPU INT8 speedup. See docs/EXPORT_FEASIBILITY.md.
+
+Labelled workflows (`semdefect.quant.workflow`, CLI `python -m semdefect.quant.cli`):
+"ptq_calibrated" (fake quant calibrated on fixed train-split ids, 0 training steps),
+"qat_trained" (that model fine-tuned N steps, selected on val macro_f1_4) and
+"fp32_control" (the fp32 student fine-tuned with the identical recipe).
 """
+from .calibration import (
+    CALIB_IDS_FILE,
+    CalibrationError,
+    calibration_dataset,
+    select_calibration_ids,
+    write_calibration_ids,
+)
+from .evaluate import evaluate_onnx, evaluate_torch, evaluate_trt_engine
 from .export import (
+    ENGINE_SPECS,
     ExportResult,
     build_trt_command,
+    canonical_engines,
     count_qdq_nodes,
     export_onnx,
     onnxruntime_providers,
@@ -31,6 +46,16 @@ from .qat import (
 )
 
 __all__ = [
+    "CALIB_IDS_FILE",
+    "CalibrationError",
+    "ENGINE_SPECS",
+    "canonical_engines",
+    "calibration_dataset",
+    "evaluate_onnx",
+    "evaluate_torch",
+    "evaluate_trt_engine",
+    "select_calibration_ids",
+    "write_calibration_ids",
     "ExportResult",
     "FakeQuantConv2d",
     "FakeQuantLinear",

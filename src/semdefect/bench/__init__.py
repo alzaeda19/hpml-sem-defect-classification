@@ -9,14 +9,17 @@ import the module twice (runpy warns when a package __init__ already imported it
 """
 from __future__ import annotations
 
-from . import backends, roofline
-from .backends import NotAvailable, make_runner
+from . import backends, memory, roofline
+from .backends import NotAvailable, ProviderMismatch, make_runner
+from .memory import MemoryScopeError
 
-_HARNESS_NAMES = {"BENCH_COLUMNS", "BenchResult", "ParityResult", "run_benchmark", "run_parity", "harness"}
+_HARNESS_NAMES = {"BENCH_COLUMNS", "BenchResult", "ParityResult", "run_benchmark", "run_parity",
+                  "load_parity_images", "parity_report", "load_model", "harness"}
 
 __all__ = [
-    "backends", "roofline", "NotAvailable", "make_runner", "BENCH_COLUMNS",
-    "BenchResult", "ParityResult", "run_benchmark", "run_parity",
+    "backends", "memory", "roofline", "NotAvailable", "ProviderMismatch", "MemoryScopeError", "make_runner",
+    "BENCH_COLUMNS", "BenchResult", "ParityResult", "run_benchmark", "run_parity", "load_parity_images",
+    "parity_report", "load_model",
 ]
 
 

@@ -30,6 +30,30 @@ class NotAvailable(RuntimeError):
     """Raised when a backend's dependency (TensorRT, CUDA, an ORT provider) is missing."""
 
 
+class ProviderMismatch(NotAvailable):
+    """A GPU execution was requested but the active ORT provider is CPU (never a silent CPU row)."""
+
+
+GPU_ORT_PROVIDERS = ("CUDAExecutionProvider", "TensorrtExecutionProvider")
+
+
+def check_gpu_provider(requested: Sequence[str], device_type: str, active: str, available: Sequence[str]) -> None:
+    """Raise ProviderMismatch if a GPU run was asked for and ORT is not actually running on the GPU.
+
+    A GPU run is asked for when the device is cuda or any requested provider is a CUDA / TensorRT EP.
+    """
+    want_gpu = device_type == "cuda" or any(p in GPU_ORT_PROVIDERS for p in requested)
+    if not want_gpu:
+        return
+    missing = [p for p in requested if p in GPU_ORT_PROVIDERS and p not in available]
+    if active not in GPU_ORT_PROVIDERS:
+        raise ProviderMismatch(
+            f"GPU execution requested (device={device_type}, providers={list(requested)}) but the active ORT "
+            f"provider is {active!r}; not available in this onnxruntime build: {missing or 'none'} "
+            f"(available: {list(available)}). Install onnxruntime-gpu or run with CPUExecutionProvider and "
+            "--device cpu, labelled as CPU.")
+
+
 def _file_size_mb(path: Optional[os.PathLike | str]) -> float:
     if path is None:
         return 0.0
@@ -105,13 +129,16 @@ class TorchEagerRunner(Runner):
 
     name = "eager"
 
-    def __init__(self, precision: str = "fp32", channels_last: bool = False) -> None:
+    def __init__(self, precision: str = "fp32", channels_last: bool = False, tf32: bool = False) -> None:
         super().__init__()
         if precision not in ("fp32", "bf16", "fp16"):
             raise ValueError(f"unknown precision {precision!r}")
         self.requested_precision = precision
         self.precision = precision
         self.channels_last = channels_last
+        # tf32=True means the harness enabled TF32 matmul/conv globally; an fp32 CUDA row is then
+        # labelled "tf32" so it is never presented as strict FP32.
+        self.tf32 = tf32
         self.model: Optional[nn.Module] = None
         self._autocast_dtype: Optional[torch.dtype] = None
 
@@ -139,6 +166,9 @@ class TorchEagerRunner(Runner):
             model = model.to(memory_format=torch.channels_last)
         self.model = model
         self._autocast_dtype = None
+        self.precision = self.requested_precision
+        if self.requested_precision == "fp32" and self.tf32 and self.device.type == "cuda":
+            self.precision = "tf32"
         if self.requested_precision in ("bf16", "fp16"):
             if self.device.type == "cuda":
                 self._autocast_dtype = torch.bfloat16 if self.requested_precision == "bf16" else torch.float16
@@ -186,8 +216,8 @@ class TorchCompileRunner(TorchEagerRunner):
     name = "compile"
 
     def __init__(self, mode: str = "default", precision: str = "fp32", channels_last: bool = False,
-                 dynamic: Optional[bool] = False, backend: str = "inductor") -> None:
-        super().__init__(precision=precision, channels_last=channels_last)
+                 dynamic: Optional[bool] = False, backend: str = "inductor", tf32: bool = False) -> None:
+        super().__init__(precision=precision, channels_last=channels_last, tf32=tf32)
         self.mode = mode
         self.dynamic = dynamic
         self.backend = backend
@@ -254,18 +284,23 @@ class OnnxRuntimeRunner(Runner):
     ORT silently drops providers that are not compiled in, so after the session is
     created the runner reads `session.get_providers()[0]` and records it as
     `provider`; the CSV therefore shows what actually ran, not what was asked for.
+    FAIL CLOSED: if the device is cuda or a CUDA / TensorRT EP is requested and the active
+    provider is not a GPU provider, `prepare` raises `ProviderMismatch` (no silent CPU rows).
     intra_op_threads: CPU thread count (the laptop protocol uses 4).
     precision: a label only ("fp32", "fp16", "int8"); the ONNX graph decides the math.
+    tf32: None leaves the CUDA EP default; True / False sets its `use_tf32` option explicitly.
     """
 
     name = "ort"
 
     def __init__(self, providers: Optional[Sequence[str]] = None, intra_op_threads: Optional[int] = None,
-                 precision: str = "fp32", provider_options: Optional[list[dict]] = None) -> None:
+                 precision: str = "fp32", provider_options: Optional[list[dict]] = None,
+                 tf32: Optional[bool] = None) -> None:
         super().__init__()
         self.requested_providers = list(providers) if providers else None
         self.intra_op_threads = intra_op_threads
         self.precision = precision
+        self.tf32 = tf32
         self.provider_options = provider_options
         self.session = None
         self.input_name: str = ""
@@ -287,6 +322,7 @@ class OnnxRuntimeRunner(Runner):
         providers = self.requested_providers or (
             ["CUDAExecutionProvider", "CPUExecutionProvider"] if self.device.type == "cuda" else ["CPUExecutionProvider"]
         )
+        requested = list(providers)
         missing = [p for p in providers if p not in avail]
         if missing:
             self.note(f"providers not available in this ORT build: {','.join(missing)}")
@@ -298,8 +334,15 @@ class OnnxRuntimeRunner(Runner):
         kwargs: dict[str, Any] = {"providers": providers}
         if self.provider_options:
             kwargs["provider_options"] = self.provider_options
+        elif self.tf32 is not None and "CUDAExecutionProvider" in providers:
+            kwargs["provider_options"] = [{"use_tf32": "1" if self.tf32 else "0"} if p == "CUDAExecutionProvider"
+                                          else {} for p in providers]
+            self.note(f"ort cuda use_tf32={int(bool(self.tf32))}")
         self.session = ort.InferenceSession(str(path), sess_options=so, **kwargs)
         self.provider = self.session.get_providers()[0]
+        check_gpu_provider(requested, self.device.type, self.provider, avail)
+        if self.tf32 and self.precision == "fp32" and self.provider == "CUDAExecutionProvider":
+            self.precision = "tf32"
         self.input_name = self.session.get_inputs()[0].name
         self.output_name = self.session.get_outputs()[0].name
         if self.intra_op_threads:
@@ -334,7 +377,7 @@ class OnnxRuntimeRunner(Runner):
 # TensorRT (native engine)
 # --------------------------------------------------------------------------------------
 class TensorRTRunner(Runner):
-    """Run a serialized TensorRT engine (.engine / .plan) through the TensorRT Python API.
+    """Run a serialized TensorRT engine (`.engine`, the repo convention) through the TensorRT Python API.
 
     STATUS: UNTESTED ON THIS MACHINE. The development box has no CUDA and no `tensorrt`
     package, so only the import-failure path (`NotAvailable`) is covered by tests. The
@@ -394,7 +437,12 @@ class TensorRTRunner(Runner):
         self.input_name, self.output_name = inputs[0], outputs[0]
         shape = (batch_size, 3, img_size, img_size)
         if self._uses_v3:
-            self.context.set_input_shape(self.input_name, shape)
+            lo, _, hi = self.engine.get_tensor_profile_shape(self.input_name, 0)
+            if not all(int(a) <= b <= int(c) for a, b, c in zip(lo, shape, hi)):
+                raise ValueError(f"input shape {shape} outside engine profile [{tuple(lo)}, {tuple(hi)}] of {path}; "
+                                 "use the _b64 engine for batch > 1 and the _b1 engine for batch 1")
+            if self.context.set_input_shape(self.input_name, shape) is False:
+                raise RuntimeError(f"set_input_shape{shape} rejected by the engine {path}")
             out_shape = tuple(self.context.get_tensor_shape(self.output_name))
         else:  # pragma: no cover
             self.context.set_binding_shape(self.engine.get_binding_index(self.input_name), shape)
@@ -442,6 +490,6 @@ def make_runner(backend: str, **kwargs: Any) -> Runner:
 
 
 __all__ = [
-    "NotAvailable", "Runner", "TorchEagerRunner", "TorchCompileRunner", "OnnxRuntimeRunner",
+    "NotAvailable", "ProviderMismatch", "check_gpu_provider", "GPU_ORT_PROVIDERS", "Runner", "TorchEagerRunner", "TorchCompileRunner", "OnnxRuntimeRunner",
     "TensorRTRunner", "BACKENDS", "make_runner",
 ]

@@ -21,7 +21,8 @@ def test_one_epoch_resnet18_writes_outputs(tmp_path):
         "results_dir": str(tmp_path),
         "seed": 0,
         "model": {"name": "resnet18", "pretrained": False, "img_size": 32, "drop_path": 0.0},
-        "data": {"num_workers": 0},
+        "data": {"num_workers": 0, "split_file": None},
+        "eval": {"test": True},
         "train": {"epochs": 1, "batch_size": 8, "lr_head": 1e-3, "lr_backbone": 1e-3, "warmup_epochs": 0,
                   "class_balanced": True, "label_smoothing": 0.1, "amp": False, "log_every": 0},
     }
@@ -30,7 +31,12 @@ def test_one_epoch_resnet18_writes_outputs(tmp_path):
     assert (out / "best.pt").exists()
     assert (out / "config.yaml").exists()
     m = json.loads((out / "metrics.json").read_text())
-    assert "macro_f1" in m and "per_class" in m
+    assert "macro_f1" in m and "per_class" in m and "macro_f1_4" in m
+    assert m["top_level_split"] == "val" and m["selection_metric"] == "val_macro_f1_4"
+    assert m["macro_f1_4"] == m["val"]["macro_f1_4"] and "val_macro_f1_4" in m["history"][0]
+    assert m["best_epoch_is_last"] is True  # 1 epoch: best == last is valid, not an error
+    assert m["test_evaluated"] is True
+    assert (out / "provenance.json").exists()
     assert set(m["per_class"]) == {"c1", "c2", "c3", "c4", "c5", "c6_no_defect"}
     assert 0.0 <= m["macro_f1"] <= 1.0
     assert m["best_epoch"] == 1 and len(m["history"]) == 1

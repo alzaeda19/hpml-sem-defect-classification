@@ -22,6 +22,7 @@ def tiny_data():
 
 def _cfg(tmp_path, **kw):
     cfg = {
+        "data": {"split_file": None},
         "run_name": "smoke",
         "results_dir": str(tmp_path / "results"),
         "seed": 42,
@@ -51,10 +52,18 @@ def test_distill_one_epoch_writes_metrics(tmp_path, tiny_data):
     assert (out / "best.pt").exists()
     assert (out / "config.yaml").exists()
     on_disk = json.loads((out / "metrics.json").read_text())
-    for key in ("macro_f1", "teacher_macro_f1", "macro_f1_drop_points", "per_class", "student_params", "history"):
+    for key in ("macro_f1", "macro_f1_4", "teacher_macro_f1", "teacher_macro_f1_4", "macro_f1_drop_points",
+                "per_class", "student_params", "history", "val_loss"):
         assert key in on_disk
     assert on_disk["macro_f1"] == pytest.approx(metrics["macro_f1"])
-    assert abs(on_disk["macro_f1_drop_points"] - 100.0 * (on_disk["teacher_macro_f1"] - on_disk["macro_f1"])) < 1e-6
+    # the drop is the VAL four-class drop (the accuracy target metric)
+    assert on_disk["macro_f1_drop_split"] == "val" and on_disk["macro_f1_drop_metric"] == "macro_f1_4"
+    assert abs(on_disk["macro_f1_drop_points"] - 100.0 * (on_disk["teacher_macro_f1_4"] - on_disk["macro_f1_4"])) < 1e-6
+    assert abs(on_disk["macro_f1_6_drop_points"] - 100.0 * (on_disk["teacher_macro_f1"] - on_disk["macro_f1"])) < 1e-6
+    assert on_disk["top_level_split"] == "val" and on_disk["selection_metric"] == "val_macro_f1_4"
+    assert on_disk["best_epoch"] == 1 and on_disk["best_epoch_is_last"] is True
+    assert on_disk["test_evaluated"] is False and "test" not in on_disk
+    assert (out / "provenance.json").exists()
     assert len(on_disk["per_class"]) == 6
     assert len(on_disk["history"]) == 1
     # teacher stayed frozen

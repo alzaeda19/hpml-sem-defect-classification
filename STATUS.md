@@ -1,8 +1,61 @@
-# STATUS (checkpoint 6, 2026-11-03 21:05 ET)
+# STATUS (checkpoint 7, 2026-11-03 22:10 ET)
 
 Project: Fast, lightweight SEM defect classification (ECE-GY 9143 HPML, Fall 2026).
 Team: Al-Zayed Al-Hassan (aa13489), Sharvin Gavad (sg9469).
-Nothing has been trained, submitted, pushed, or launched on Greene. All GPU work is written but unexecuted.
+No real-data model has been trained beyond 1-epoch CPU smoke runs. Nothing has been submitted, pushed, or launched
+on Greene. Greene GPU access is UNVERIFIED (no SSH was run from any assistant session; all Slurm partitions are
+`UNVERIFIED_SET_ME` placeholders). All GPU and TensorRT paths are written but unexecuted.
+
+## 2026-11-03 evening: council fix pack and real data (latest; supersedes conflicting notes below)
+
+Executed by three parallel agents (each self-reported "You are powered by the model named Opus 5.5. The exact
+model ID is claude-opus-5-5.") with disjoint file ownership, plus a coordinator, on top of df80080. Coordinator
+foundation commit 0140218; integration commit follows it.
+
+**Real data (public Zenodo 10715190, CC BY 4.0).** `data.zip` 133,840,870 bytes, md5
+457011cf9063e5a49751f33ea468309d (matches the Zenodo record), sha256
+02436de8c2d6b0c7eabdcdcf133ab5f17e59a0e3de56ebffc4cb6b2acb771490. Archive inspected before extraction (4,594
+entries, no absolute or `..` paths, no symlinks); extracted to the git-ignored `data_real/carinthia/`. Existing
+`data/` and `data_synthetic/` untouched. Measured (`results/real_data_2026-11-03/`):
+
+| Fact | Measured value |
+| --- | --- |
+| Rows / missing files | 4,591 / 0; no byte-identical files |
+| Class counts | c1 55, c2 8, c3 4,008 (87.3%), c4 289, c5 4, c6 227 (class 3 is the majority, not class 6) |
+| Image format | every image 480 x 480, mode L; mean 31,850 bytes |
+| CSV | semicolon-delimited, CRLF; the old comma-only reader could not parse it (fixed) |
+| Right-border width | c1 3 px x54, 2 px x1; c2 3 px x8; c3 3 px x4,008; c4 3 px x288, 1 px x1; c5 3 px x4; c6 2 px x213, 3 px x14 |
+| Near-duplicates | coarse dhash8 (Hamming <= 2) gave 139,778 pairs chaining into a 3,123-image group: judged invalid on these low-texture images (pair correlation median 0.79 vs 0.46 random; montages show different particles). Two-stage detector (high-pass r >= 0.6, full-res r >= 0.975): 1 verified pair (same c4 pit), placed in train. The 0.975 threshold rests on the agent's visual check of 9 thumbnails; recall not measured |
+| Split (seed 42), train/val/test | c1 39/8/8, c2 6/1/1, c3 2,806/601/601, c4 203/43/43, c5 2/1/1, c6 159/34/34; totals 3,215/688/688; `splits/carinthia_seed42.json` sha256 4431a284...b05d |
+| Leak probe (train only, 3,215 images, 1,000 bootstraps) | class 6 vs rest AUC: right strip after crop 0.993 [0.987, 0.997], left control 0.986 [0.971, 0.997], right minus left +0.007 [-0.005, +0.022]: no evidence of border-specific leakage from this probe, NOT proof of none (headroom is small because class 6 is separable from any edge). Positive control (uncropped right strip) 1.000. Bottom strip 1.000, +0.014 [+0.003, +0.028] over left: flagged by the probe's rule; likely content (framing artifact), to check with saliency after training |
+
+The test split has not been read by any model or probe.
+
+**Fix pack (all items from the council, now implemented with regression tests):** semicolon CSV reader; one data
+root convention (`root` contains `data/`) in every config and script with a fail-fast `check_data_root`; tracked
+split path `splits/`; canonical run-name chain (`results/teacher_dinov2_224/` -> `results/distill_effb0/` ->
+`results/export_effb0/` -> `results/bench_*/`); strict checkpoint loading everywhere (`load_state_strict`, fails
+on any key mismatch, `pretrained=False` with a checkpoint; KD refuses to run without a teacher checkpoint); quant
+export uses eval transforms and a seeded, class-stratified, train-only calibration list; explicit labels
+`ptq_calibrated` (0 steps) vs `qat_trained` (N steps) plus a matched `fp32_control`; engines `.engine` at bs64 and
+bs1; bench exits 2 on missing inputs, checkpoint mismatch or a GPU provider that falls back to CPU, and 3 when
+every row fails; real-image parity is primary (noise parity only as a labelled secondary diagnostic); benchmark
+numerics flags (no deterministic cuDNN, explicit TF32 on/off) recorded; `memory_scope` column
+(`torch_allocator` / `nvml_process` / `not_measured_cpu`) so the 4x memory target is judged on one declared
+scope; `macro_f1_4` computed in code and used for selection; test split evaluated only with `--eval-test`;
+`provenance.json` per run; Makefile `verify-data`, `splits`, `slurm-prep` fixed; all partitions
+`UNVERIFIED_SET_ME`.
+
+**Tests and smoke.** Full suite: see the integration commit message for the final count (178 tests at
+integration time). Default-path smoke on the REAL data (`results/smoke_default_paths_2026-11-03/`, tiny
+random-init models, 1 epoch, CPU, val only, integration check NOT a result): teacher CLI with config defaults
+-> distill with strict teacher load -> fp32 ONNX export -> eager and ORT CPU bench rows; real-image parity
+passed on 64 val images (max abs diff 1.9e-6, top-1 100%); KD without a teacher checkpoint refused; missing
+checkpoint and CUDA-provider-on-CPU both exit 2.
+
+**Still unverified or open:** Greene access, partitions, modules, container; every GPU, TensorRT, NVML and
+CUDA-QAT path; DINOv2 pretrained weights (not downloaded); near-duplicate detector recall; leak-probe headroom.
+Cosmetic: the provider-mismatch error prints `device=cpu` when `--device cuda` was requested on a CPU box.
 
 ## Verified facts (not from the proposal)
 
@@ -99,7 +152,7 @@ Protocol flaw found, not yet fixed in the harness: its parity check uses N(0,1) 
 network emits |logit| up to 16,189 and ONNX Runtime / torch.compile differ from eager by 6.5% / 8.7% relative with
 96.9% top-1 agreement, so the harness check is uninformative (not a tolerance detail). On 32 real test images both
 backends match eager to 3e-4 abs (1.7e-6 rel) with 100% top-1 (`08_parity_check.log`, produced by the new
-`scripts/parity_check.py`). The harness should take a real-image loader for parity; pending.
+`scripts/parity_check.py`). Resolved 2026-11-03: real-image parity is now the harness's primary parity.
 Regression coverage: `tests/test_integration_cli_regressions.py` (teacher CLI on PIL data, distill CLI on PIL data,
 bench loader on `student_state_dict`); the teacher test was verified to fail against the pre-fix code.
 

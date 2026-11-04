@@ -5,11 +5,17 @@ Library:
 
 CLI:
     python -m semdefect.teacher.profile --model dinov2_vitb14 --batch-size 32 --img-size 224 \
-        --out results/teacher_profile_224 [--checkpoint results/teacher_dinov2/best.pt] [--no-pretrained]
+        --out results/teacher_profile_224 [--checkpoint results/teacher_dinov2_224/best.pt] [--no-pretrained]
 
 Reports forward latency p50/p99 (ms per batch), images/sec, peak memory, parameter count,
 and on CUDA writes a PyTorch Profiler table of the top-15 CUDA kernels by time. It also
 prints the Nsight Systems command line to run for a timeline; it never runs nsys itself.
+
+Numerics: profiling is a benchmark, so it does NOT use deterministic cuDNN. `main` seeds with
+`seed_everything(seed, deterministic_torch=False)` and sets `torch.backends.cudnn.benchmark = True`;
+the TF32 / cuDNN flags in effect are recorded under "numerics" in metrics.json. A checkpoint is loaded
+with `semdefect.common.checkpoint.load_state_strict` (any key mismatch fails), and
+`<out>/provenance.json` is written before timing starts.
 """
 from __future__ import annotations
 
@@ -29,6 +35,17 @@ REQUIRED_KEYS = (
     "latency_ms_p50", "latency_ms_p99", "latency_ms_mean", "images_per_sec",
     "peak_memory_mb", "peak_memory_note", "num_params", "kernel_table_path",
 )
+
+
+def numerics_flags() -> dict:
+    """TF32 / cuDNN flags in effect (recorded with every profile result)."""
+    return {
+        "cudnn_benchmark": bool(torch.backends.cudnn.benchmark),
+        "cudnn_deterministic": bool(torch.backends.cudnn.deterministic),
+        "cudnn_allow_tf32": bool(torch.backends.cudnn.allow_tf32),
+        "matmul_allow_tf32": bool(torch.backends.cuda.matmul.allow_tf32),
+        "float32_matmul_precision": torch.get_float32_matmul_precision(),
+    }
 
 
 def _sync(device: torch.device) -> None:
@@ -102,6 +119,7 @@ def profile_model(model: nn.Module, batch_size: int, img_size: int, device: str 
         "num_params": int(sum(p.numel() for p in model.parameters())),
         "kernel_table_path": str(kernel_table_path) if kernel_table_path else None,
         "torch_version": torch.__version__,
+        "numerics": numerics_flags(),
     }
     return result
 
@@ -147,24 +165,44 @@ def main(argv: list[str] | None = None) -> dict:
     p.add_argument("--device", default="auto")
     p.add_argument("--no-pretrained", action="store_true", help="build with random weights (offline)")
     p.add_argument("--out", default=None, help="output dir, default results/teacher_profile_<model>_<img>")
+    p.add_argument("--seed", type=int, default=42)
     args = p.parse_args(argv)
 
+    from semdefect.common.checkpoint import checkpoint_meta, load_state_strict
+    from semdefect.common.provenance import write_provenance
     from semdefect.common.seed import seed_everything
 
     from .model import build_teacher
 
-    seed_everything(42)
+    # Benchmark numerics: no deterministic cuDNN, autotuner on.
+    seed_everything(args.seed, deterministic_torch=False)
+    torch.backends.cudnn.deterministic = False
+    torch.backends.cudnn.benchmark = True
+
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu") if args.device == "auto" else torch.device(args.device)
-    pretrained = (not args.no_pretrained) and args.checkpoint is None
-    model = build_teacher(args.model, num_classes=args.num_classes, pretrained=pretrained, img_size=args.img_size, drop_path=0.0)
-    if args.checkpoint:
-        state = torch.load(args.checkpoint, map_location="cpu", weights_only=False)
-        model.load_state_dict(state["model"] if "model" in state else state)
     out_dir = Path(args.out or f"results/teacher_profile_{args.model}_{args.img_size}")
     out_dir.mkdir(parents=True, exist_ok=True)
+    pretrained = (not args.no_pretrained) and args.checkpoint is None
+    write_provenance(out_dir, checkpoints=[args.checkpoint] if args.checkpoint else [],
+                     extra={"run_kind": "teacher_profile",
+                            "flags": {**vars(args), "pretrained": pretrained, **numerics_flags()}})
+
+    build_img = args.img_size
+    if args.checkpoint:
+        # Build at the resolution the checkpoint was trained at (ViT pos-embed shape), then run at
+        # --img-size through dynamic_img_size.
+        meta = checkpoint_meta(args.checkpoint) or {}
+        build_img = int(meta.get("img_size", args.img_size))
+    model = build_teacher(args.model, num_classes=args.num_classes, pretrained=pretrained, img_size=build_img, drop_path=0.0)
+    ckpt_info = None
+    if args.checkpoint:
+        ckpt_info = load_state_strict(model, args.checkpoint)
+        ckpt_info.pop("meta", None)
 
     res = profile_model(model, args.batch_size, args.img_size, device, steps=args.steps, warmup=args.warmup,
                         dtype=args.dtype, out_dir=out_dir)
+    res["checkpoint"] = ckpt_info
+    res["pretrained_backbone"] = bool(pretrained)
     with open(out_dir / "metrics.json", "w") as f:
         json.dump(res, f, indent=2)
     with open(out_dir / "config.yaml", "w") as f:

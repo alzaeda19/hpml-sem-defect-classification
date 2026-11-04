@@ -61,24 +61,25 @@ python3 -W ignore scripts/quant_smoke.py --student-ckpt results/distill_synth_ef
 
 # 6. benchmarks (CPU, 1 thread): teacher eager; student eager / compile / ORT fp32 / ORT Q/DQ
 B="--batch-sizes 1,8,32 --img-size 64 --warmup 5 --iters 30 --device cpu --threads 1"
+P="--parity-csv $CSV --parity-root $SYNTH_ROOT --parity-split-file $SPLIT"   # real-image parity on the SYNTHETIC val split
 {
 python3 -W ignore -m semdefect.bench.harness --backend eager --model-name resnet18 --model-kind teacher \
     --ckpt results/teacher_synth_resnet18_64/best.pt $B --run-name bench_synth_teacher_resnet18_eager_cpu --notes "SYNTHETIC teacher stand-in, CPU"
 python3 -W ignore -m semdefect.bench.harness --backend eager --model-name efficientnet_b0 --model-kind student \
     --ckpt results/distill_synth_effb0_64/best.pt $B --run-name bench_synth_student_effb0_eager_cpu --notes "SYNTHETIC student, CPU"
 python3 -W ignore -m semdefect.bench.harness --backend compile --model-name efficientnet_b0 --model-kind student \
-    --ckpt results/distill_synth_effb0_64/best.pt $B --parity-against-eager --run-name bench_synth_student_effb0_compile_cpu --notes "SYNTHETIC student, CPU, torch.compile"
+    --ckpt results/distill_synth_effb0_64/best.pt $B --parity-against-eager $P --run-name bench_synth_student_effb0_compile_cpu --notes "SYNTHETIC student, CPU, torch.compile"
 python3 -W ignore -m semdefect.bench.harness --backend ort --model-name efficientnet_b0 --model-kind student \
-    --onnx results/quant_synth_effb0_64/efficientnet_b0_fp32.onnx --providers CPUExecutionProvider \
-    --ckpt results/distill_synth_effb0_64/best.pt $B --parity-against-eager --run-name bench_synth_student_effb0_ort_cpu --notes "SYNTHETIC student, ORT CPU fp32"
+    --onnx results/quant_synth_effb0_64/student_fp32.onnx --providers CPUExecutionProvider \
+    --ckpt results/distill_synth_effb0_64/best.pt $B --parity-against-eager $P --run-name bench_synth_student_effb0_ort_cpu --notes "SYNTHETIC student, ORT CPU fp32"
 python3 -W ignore -m semdefect.bench.harness --backend ort --model-name efficientnet_b0 --model-kind student \
-    --onnx results/quant_synth_effb0_64/efficientnet_b0_qdq.onnx --providers CPUExecutionProvider \
+    --onnx results/quant_synth_effb0_64/student_qdq_ptq.onnx --providers CPUExecutionProvider \
     $B --run-name bench_synth_student_effb0_ort_qdq_cpu --notes "SYNTHETIC student, ORT CPU Q/DQ int8 graph (CPU EP, accuracy path only)"
 } 2>&1 | tee "$R/07_bench.log"
 
 # 6b. parity on REAL synthetic images (the harness parity input is N(0,1) noise; see docs/BENCH_PROTOCOL.md)
 python3 -W ignore scripts/parity_check.py --ckpt results/distill_synth_effb0_64/best.pt \
-    --onnx results/quant_synth_effb0_64/efficientnet_b0_fp32.onnx --csv "$CSV" --root "$SYNTH_ROOT" --split-file "$SPLIT" \
+    --onnx results/quant_synth_effb0_64/student_fp32.onnx --csv "$CSV" --root "$SYNTH_ROOT" --split-file "$SPLIT" \
     --img-size 64 | tee "$R/08_parity_check.log"
 
 # 7. profiler CLI and test suite

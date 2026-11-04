@@ -1,5 +1,6 @@
 # Distill DINOv2 ViT-B/14 teacher into EfficientNet-B0 (workstream 3).
-# Run: python -m semdefect.distill.train --config configs/distill_effb0.yaml --teacher-ckpt results/teacher_dinov2/best.pt [--sweep]
+# Run: python -m semdefect.distill.train --config configs/distill_effb0.yaml --teacher-ckpt results/teacher_dinov2_224/best.pt [--sweep]
+# Outputs: results/<run_name>/best.pt (single run), results/<run_name>/T<T>_a<alpha>/ (sweep)
 run_name: distill_effb0
 results_dir: results
 seed: 42
@@ -22,11 +23,14 @@ student:
   pretrained: true
 teacher:
   name: dinov2_vitb14
-  source: semdefect.teacher
+  source: semdefect.teacher   # requires --teacher-ckpt (strict load, pretrained=False)
+  allow_untrained: false
 data:
-  csv_path: data/carinthia.csv
-  root: data
-  split_file: data/splits_seed42.json
+  csv_path: data_real/carinthia/data/carinthia.csv   # common.paths.REAL_CSV
+  root: data_real/carinthia                          # contains data/ (common.paths.REAL_DATA_ROOT)
+  split_file: splits/carinthia_seed42.json           # common.paths.SPLIT_FILE
 sweep:
   temperature: [2.0, 4.0, 8.0]
   alpha: [0.5, 0.7, 0.9]
+eval:
+  test: false        # held-out test split; enable only for the final evaluation (CLI --eval-test)

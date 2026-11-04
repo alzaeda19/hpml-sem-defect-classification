@@ -1,0 +1,12 @@
+## distill_smoke.yaml (resnet18 teacher from step 1, strict load -> resnet18 student, 32 px, 1 epoch)
+cache_teacher_logits: false
+teacher:
+2026-11-03 21:57:44,181 INFO __main__: teacher checkpoint results/smoke_real_teacher_resnet18_64/best.pt loaded strictly (sha256 94e4221661e4)
+2026-11-03 21:57:46,877 INFO __main__: teacher val macro-F1-4 0.3683 macro-F1 0.2455
+2026-11-03 21:59:03,519 INFO __main__: best epoch is the last epoch (1); valid, the val score was still improving
+2026-11-03 21:59:03,521 INFO __main__: best epoch 1 student val macro-F1-4 0.6113 vs teacher 0.3683 (val drop -24.31 points)
+rc=0 wall=83s
+## negative check: distill_effb0.yaml without --teacher-ckpt must refuse (expect nonzero exit, no compute)
+                     "(written by semdefect.teacher.train).")
+ValueError: teacher.source is semdefect.teacher but no --teacher-ckpt was given; distilling from an untrained teacher is refused. Pass --teacher-ckpt results/teacher_dinov2_224/best.pt (written by semdefect.teacher.train).
+rc=1 wall=1s

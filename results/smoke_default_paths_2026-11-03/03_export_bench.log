@@ -1,0 +1,22 @@
+## export fp32 ONNX (quant.cli export-fp32)
+  }
+}
+rc=0
+## bench eager + real-image parity (default parity paths = real val split)
+eager    cpu                          fp32  bs=  1 p50=    3.998ms p99=    4.168ms ips=     250.1 mem=     nanMB[not_measured_cpu] 
+eager    cpu                          fp32  bs=  8 p50=   14.100ms p99=   17.088ms ips=     567.4 mem=     nanMB[not_measured_cpu] 
+[bench] wrote results/smoke_real_bench_eager/bench.csv
+rc=0
+## bench ORT CPU + real-image parity vs eager
+ort      CPUExecutionProvider         fp32  bs=  1 p50=    1.082ms p99=    1.172ms ips=     924.1 mem=     nanMB[not_measured_cpu] intra_op_threads=1
+ort      CPUExecutionProvider         fp32  bs=  8 p50=    5.261ms p99=    5.758ms ips=    1520.7 mem=     nanMB[not_measured_cpu] intra_op_threads=1
+[bench] wrote results/smoke_real_bench_ort/bench.csv
+[bench] parity primary (real images): {'n_images': 64, 'max_abs_logit_diff': 1.8700957298278809e-06, 'mean_abs_logit_diff': 3.179496464629968e-07, 'top1_agreement': 1.0, 'passed': True, 'atol': 0.001, 'rel_diff': 7.587167180296725e-07, 'max_abs_ref_logit': 2.4648141860961914, 'min_top1_agreement': 1.0, 'input_kind': 'real_images'}
+[bench] parity secondary (noise diagnostic): {'n_images': 64, 'max_abs_logit_diff': 6.67572021484375e-06, 'mean_abs_logit_diff': 1.0242608065406482e-06, 'top1_agreement': 1.0, 'passed': True, 'atol': 0.001, 'rel_diff': 5.669289603996881e-07, 'max_abs_ref_logit': 11.775232315063477, 'min_top1_agreement': 1.0, 'input_kind': 'noise_N01'}
+rc=0
+## negative: missing checkpoint (expect exit 2)
+[bench] error: --ckpt file not found: results/does_not_exist/best.pt
+rc=2
+## negative: CUDA provider requested on a CPU-only box (expect exit 2, no silent CPU rows)
+[bench] error (ProviderMismatch): GPU execution requested (device=cpu, providers=['CUDAExecutionProvider']) but the active ORT provider is 'CPUExecutionProvider'; not available in this onnxruntime build: ['CUDAExecutionProvider'] (available: ['AzureExecutionProvider', 'CPUExecutionProvider']). Install onnxruntime-gpu or run with CPUExecutionProvider and --device cpu, labelled as CPU.
+rc=2

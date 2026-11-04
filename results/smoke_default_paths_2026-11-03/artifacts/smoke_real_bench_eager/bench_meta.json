@@ -1,0 +1,83 @@
+{
+  "timestamp": "2026-11-03T21:59:22",
+  "torch_version": "2.14.1+cpu",
+  "cuda_version": null,
+  "cudnn_version": null,
+  "cuda_available": false,
+  "gpu_name": null,
+  "gpu_count": 0,
+  "driver_version": null,
+  "cpu_model": "Intel(R) Xeon(R) Processor @ 2.10GHz",
+  "cpu_count": 2,
+  "python_version": "3.13.16",
+  "platform": "Linux-6.18.44-fc-v233-x86_64-with-glibc2.39",
+  "git_commit": "0140218ffbf0aed5c0c8e5eebbf9c5a8509b2d55",
+  "numerics": {
+    "tf32_requested": false,
+    "matmul_allow_tf32": false,
+    "cudnn_allow_tf32": false,
+    "float32_matmul_precision": "highest",
+    "cudnn_benchmark": true,
+    "cudnn_deterministic": false,
+    "torch_num_threads": 1
+  },
+  "onnxruntime_version": "1.29.0",
+  "onnxruntime_providers": [
+    "AzureExecutionProvider",
+    "CPUExecutionProvider"
+  ],
+  "tensorrt_version": null,
+  "args": {
+    "backend": "eager",
+    "model_name": "resnet18",
+    "model_kind": "student",
+    "ckpt": "results/smoke_real_distill_resnet18_32/best.pt",
+    "allow_random_weights": false,
+    "onnx": null,
+    "engine": null,
+    "batch_sizes": "1,8",
+    "img_size": 32,
+    "warmup": 3,
+    "iters": 10,
+    "device": "cpu",
+    "seed": 0,
+    "precision": "fp32",
+    "tf32": "off",
+    "memory_scope": "auto",
+    "channels_last": false,
+    "compile_mode": "default",
+    "providers": null,
+    "threads": 1,
+    "run_name": "smoke_real_bench_eager",
+    "results_root": "results",
+    "append": false,
+    "notes": "",
+    "parity_against_eager": false,
+    "parity_csv": "data_real/carinthia/data/carinthia.csv",
+    "parity_root": "data_real/carinthia",
+    "parity_split_file": "splits/carinthia_seed42.json",
+    "parity_split": "val",
+    "parity_n": 64,
+    "parity_batch_size": 8,
+    "parity_atol": 0.001,
+    "parity_min_top1": 1.0,
+    "parity_noise_only": false
+  },
+  "inputs": {
+    "ckpt": {
+      "path": "results/smoke_real_distill_resnet18_32/best.pt",
+      "sha256": "68c80a5a3762fb7df87e43249d16113e085cb4b8d752d07a27a22dc95fc8bbed"
+    }
+  },
+  "runner": "TorchEagerRunner(name='eager', provider='cpu', precision='fp32')",
+  "img_size": 32,
+  "warmup": 3,
+  "iters": 10,
+  "seed": 0,
+  "batch_sizes": [
+    1,
+    8
+  ],
+  "memory_scope": "not_measured_cpu",
+  "n_failed_rows": 0
+}

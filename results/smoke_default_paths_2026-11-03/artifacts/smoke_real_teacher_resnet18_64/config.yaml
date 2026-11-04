@@ -1,0 +1,30 @@
+run_name: smoke_real_teacher_resnet18_64
+seed: 42
+results_dir: results
+model:
+  name: resnet18
+  num_classes: 6
+  pretrained: false
+  img_size: 64
+  drop_path: 0.0
+  grad_checkpointing: false
+data:
+  csv_path: data_real/carinthia/data/carinthia.csv
+  root: data_real/carinthia
+  split_file: splits/carinthia_seed42.json
+  num_workers: 0
+eval:
+  test: false
+train:
+  epochs: 1
+  batch_size: 8
+  lr_head: 0.001
+  lr_backbone: 0.001
+  weight_decay: 0.0
+  warmup_epochs: 0
+  min_lr_ratio: 0.1
+  label_smoothing: 0.0
+  class_balanced: false
+  grad_clip: 1.0
+  amp: false
+  log_every: 0

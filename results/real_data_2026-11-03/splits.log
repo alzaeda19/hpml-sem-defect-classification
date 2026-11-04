@@ -1,0 +1,7 @@
+# 2026-11-04T02:49:11Z cmd: PYTHONPATH=src python3 -m semdefect.data.splits --csv data_real/carinthia/data/carinthia.csv --seed 42 --near-dup-report results/real_data_2026-11-03/verify_report.json --out splits/carinthia_seed42.json
+<frozen runpy>:130: RuntimeWarning: 'semdefect.data.splits' found in sys.modules after import of package 'semdefect.data', but prior to execution of 'semdefect.data.splits'; this may result in unpredictable behaviour
+INFO __main__: not used for grouping: results/real_data_2026-11-03/verify_report.json has 25 groups under 'near_duplicate_groups'
+INFO __main__: using 1 near-duplicate groups from verify_report.json:verified_near_duplicate_groups
+{"train": 3215, "val": 688, "test": 688} -> splits/carinthia_seed42.json
+per-class counts: {"train": {"c1": 39, "c2": 6, "c3": 2806, "c4": 203, "c5": 2, "c6_no_defect": 159}, "val": {"c1": 8, "c2": 1, "c3": 601, "c4": 43, "c5": 1, "c6_no_defect": 34}, "test": {"c1": 8, "c2": 1, "c3": 601, "c4": 43, "c5": 1, "c6_no_defect": 34}}
+near-duplicate unit size counts: {"2": 1} | units per side: {"train": 1, "val": 0, "test": 0} | oversize units: 0 | mixed-class units: 0 (0 images placed by another class's rule)

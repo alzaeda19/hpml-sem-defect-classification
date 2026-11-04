@@ -6,7 +6,9 @@ Facts this module depends on (docs/DATASET_NOTES.md):
   edge, class 6 ("no defect") a 2 px border. The border width leaks the label, so every image
   is cropped by `crop_right_px` columns (default 4, which is wider than either border) before
   any transform runs. Benchmarks must use the same crop.
-- Native image size is not yet verified; nothing here assumes a size.
+- carinthia.csv in the real archive is semicolon-delimited with CRLF line endings; the
+  synthetic generator writes commas. `read_csv_rows` detects the delimiter from the header.
+- Nothing here assumes a native image size.
 """
 from __future__ import annotations
 
@@ -42,24 +44,58 @@ def raw_to_index(raw_label: int) -> int:
     return raw_label - 1
 
 
+def detect_delimiter(header_line: str) -> str:
+    """Return ';' or ',' for a carinthia.csv header line.
+
+    The real Zenodo 10715190 archive writes `image_path;file_name;label` (semicolons, CRLF);
+    the synthetic generator writes commas. The delimiter is chosen as the candidate that
+    splits the header into fields containing every required column. Raises ValueError with
+    the header it saw when neither candidate yields image_path, file_name and label.
+    """
+    header = header_line.strip().lstrip("﻿")
+    found: dict[str, list[str]] = {}
+    for delim in (";", ","):
+        fields = [h.strip() for h in header.split(delim)]
+        found[delim] = fields
+        if all(c in fields for c in CSV_COLUMNS):
+            return delim
+    best = max(found.values(), key=len)
+    missing = [c for c in CSV_COLUMNS if c not in best]
+    raise ValueError(f"CSV header {header!r} does not contain the required columns {list(CSV_COLUMNS)} "
+                     f"with either ';' or ',' as delimiter (missing {missing})")
+
+
 def read_csv_rows(csv_path: Path | str) -> list[dict]:
     """Read carinthia.csv and return rows with keys image_path, file_name, label (int, raw 1..6).
 
-    Rows are returned sorted by file_name so that every consumer sees the same order
-    regardless of how the CSV was written.
+    The delimiter (';' in the real archive, ',' in the synthetic set) is detected from the
+    header line; a UTF-8 BOM and CRLF line endings are tolerated. Rows are returned sorted by
+    file_name so that every consumer sees the same order regardless of how the CSV was written.
     """
     csv_path = Path(csv_path)
-    with open(csv_path, newline="") as f:
-        reader = csv.DictReader(f)
-        missing = [c for c in CSV_COLUMNS if c not in (reader.fieldnames or [])]
-        if missing:
-            raise ValueError(f"{csv_path} is missing columns {missing}; found {reader.fieldnames}")
+    with open(csv_path, newline="", encoding="utf-8-sig") as f:
+        header_line = f.readline()
+        if not header_line.strip():
+            raise ValueError(f"{csv_path} is empty or has a blank header line")
+        try:
+            delim = detect_delimiter(header_line)
+        except ValueError as e:
+            raise ValueError(f"{csv_path}: {e}") from None
+        f.seek(0)
+        reader = csv.DictReader(f, delimiter=delim)
+        reader.fieldnames = [h.strip() for h in (reader.fieldnames or [])]
         rows = []
-        for r in reader:
+        for i, r in enumerate(reader, start=2):
+            if not any((v or "").strip() for v in r.values() if isinstance(v, str)):
+                continue  # tolerate blank lines
+            try:
+                label = int(r["label"])
+            except (TypeError, ValueError):
+                raise ValueError(f"{csv_path} line {i}: label {r.get('label')!r} is not an integer") from None
             rows.append({
                 "image_path": r["image_path"].strip(),
                 "file_name": r["file_name"].strip(),
-                "label": int(r["label"]),
+                "label": label,
             })
     rows.sort(key=lambda r: r["file_name"])
     return rows

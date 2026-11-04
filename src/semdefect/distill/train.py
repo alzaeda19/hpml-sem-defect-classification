@@ -3,14 +3,27 @@
 Usage (real run, on the cluster):
 
     python -m semdefect.distill.train --config configs/distill_effb0.yaml \
-        --teacher-ckpt results/teacher_dinov2/best.pt --set epochs=30
+        --teacher-ckpt results/teacher_dinov2_224/best.pt
+        -> results/distill_effb0/best.pt
 
     python -m semdefect.distill.train --config configs/distill_effb0.yaml \
-        --teacher-ckpt results/teacher_dinov2/best.pt --sweep \
-        --temperatures 2,4,8 --alphas 0.5,0.7,0.9
+        --teacher-ckpt results/teacher_dinov2_224/best.pt --sweep \
+        --temperatures 2,4,8 --alphas 0.5,0.7,0.9 [--force]
+        -> results/distill_effb0/T<T>_a<alpha>/best.pt and results/distill_effb0/sweep_summary.csv
 
-Every run writes ``results/<run_name>/{best.pt, metrics.json, config.yaml}``. A sweep
-writes one results dir per (T, alpha) pair plus ``results/<run_name>/sweep_summary.csv``.
+Every run writes ``<run_dir>/{provenance.json, best.pt, metrics.json, config.yaml}``. A sweep skips a
+(T, alpha) pair whose ``metrics.json`` already exists unless ``--force``.
+
+Teacher: with ``teacher.source: semdefect.teacher`` a ``--teacher-ckpt`` is required; the teacher is
+built with ``pretrained=False`` and loaded with ``common.checkpoint.load_state_strict`` (any key
+mismatch fails). A random timm stand-in teacher without a checkpoint is allowed only for
+``teacher.source: timm`` with ``teacher.allow_untrained: true`` (smoke configs), and is recorded as
+``teacher_untrained: true`` in metrics.json.
+
+Selection and metrics: the best epoch is chosen by VAL four-class macro-F1 (``macro_f1_4``), tie-break
+lower val loss. Top-level ``macro_f1`` / ``macro_f1_4`` / ``accuracy`` are VAL metrics
+(``top_level_split: "val"``). ``macro_f1_drop_points`` is the VAL four-class drop teacher minus
+student. The test split is held out: scored only with ``eval.test: true`` (CLI ``--eval-test``).
 
 The library entry point is ``distill(cfg, teacher, student, train_ds, val_ds)``; the
 data and teacher packages (workstreams 1 and 2) are imported lazily inside ``main``
@@ -35,6 +48,9 @@ from torch.utils.data import DataLoader, Dataset
 
 from semdefect import CLASS_NAMES, NUM_CLASSES
 from semdefect.common import classification_report, macro_f1_drop, seed_everything
+from semdefect.common.checkpoint import CheckpointError, checkpoint_meta, load_state_strict
+from semdefect.common.paths import REAL_CSV, REAL_DATA_ROOT, SPLIT_FILE, STUDENT_RUN
+from semdefect.common.provenance import write_provenance
 
 from .losses import OFALiteHead, infer_feature_dim, kd_loss, student_forward_with_feature
 from .student import build_student, count_params, estimate_macs
@@ -42,7 +58,7 @@ from .student import build_student, count_params, estimate_macs
 log = logging.getLogger(__name__)
 
 DEFAULT_CFG: dict[str, Any] = {
-    "run_name": "distill",
+    "run_name": STUDENT_RUN,
     "results_dir": "results",
     "seed": 42,
     "epochs": 30,
@@ -63,8 +79,11 @@ DEFAULT_CFG: dict[str, Any] = {
     "grad_clip": 1.0,
     "log_every": 20,
     "student": {"name": "efficientnet_b0", "pretrained": True},
-    "teacher": {"name": "dinov2_vitb14", "source": "semdefect.teacher"},
-    "data": {"csv_path": "data/carinthia.csv", "root": "data", "split_file": "data/splits_seed42.json"},
+    # allow_untrained: only for source "timm" smoke runs (random stand-in teacher, no checkpoint).
+    "teacher": {"name": "dinov2_vitb14", "source": "semdefect.teacher", "allow_untrained": False},
+    "data": {"csv_path": REAL_CSV, "root": REAL_DATA_ROOT, "split_file": SPLIT_FILE},
+    # The test split is held out. Set eval.test=true (CLI --eval-test) for the final evaluation only.
+    "eval": {"test": False},
     "sweep": {"temperature": [2.0, 4.0, 8.0], "alpha": [0.5, 0.7, 0.9]},
 }
 
@@ -165,19 +184,26 @@ def cosine_with_warmup(step: int, total: int, warmup: int, min_ratio: float) -> 
 
 @torch.no_grad()
 def evaluate(model: nn.Module, loader: DataLoader, device: torch.device, amp: bool) -> dict:
+    """classification_report(...).as_dict() plus unweighted CE ``loss`` and ``num_samples``."""
     model.eval()
     preds, trues = [], []
+    loss_sum, n = 0.0, 0
     for batch in loader:
         x, y = batch[0], batch[1]
         x = x.to(device, non_blocking=True)
+        y = torch.as_tensor(y).to(device)
         with _autocast(device, amp):
             logits = model(x)
+        loss_sum += float(nn.functional.cross_entropy(logits.float(), y, reduction="sum"))
+        n += int(y.numel())
         preds.append(logits.argmax(dim=-1).cpu())
-        trues.append(torch.as_tensor(y).cpu())
+        trues.append(y.cpu())
     y_pred = torch.cat(preds).numpy() if preds else torch.empty(0, dtype=torch.long).numpy()
     y_true = torch.cat(trues).numpy() if trues else torch.empty(0, dtype=torch.long).numpy()
-    rep = classification_report(y_true, y_pred, NUM_CLASSES, CLASS_NAMES)
-    return rep.as_dict()
+    rep = classification_report(y_true, y_pred, NUM_CLASSES, CLASS_NAMES).as_dict()
+    rep["loss"] = loss_sum / max(1, n)
+    rep["num_samples"] = n
+    return rep
 
 
 @torch.no_grad()
@@ -193,8 +219,16 @@ def precompute_teacher_logits(teacher: nn.Module, ds: Dataset, device: torch.dev
     return torch.cat(out) if out else torch.empty(0, NUM_CLASSES)
 
 
-def _is_better(macro_f1: float, best: float) -> bool:
-    return macro_f1 > best
+def _f1_key(v: float | None) -> float:
+    return -math.inf if v is None or (isinstance(v, float) and math.isnan(v)) else float(v)
+
+
+def is_better(f1_4: float, loss: float, best_f1_4: float, best_loss: float) -> bool:
+    """Selection rule: higher val macro_f1_4; on an exact tie, lower val loss."""
+    a, b = _f1_key(f1_4), _f1_key(best_f1_4)
+    if a != b:
+        return a > b
+    return float(loss) < float(best_loss)
 
 
 # ----------------------------------------------------------------------------- main loop
@@ -207,19 +241,39 @@ def distill(
     train_ds: Dataset,
     val_ds: Dataset,
     results_dir: str | Path | None = None,
+    teacher_info: dict | None = None,
+    test_ds: Dataset | None = None,
 ) -> dict:
-    """Train ``student`` to match frozen ``teacher`` on ``train_ds``; select on val macro-F1.
+    """Train ``student`` to match frozen ``teacher`` on ``train_ds``; select on val macro_f1_4.
 
-    Returns the metrics dict that was written to ``results/<run_name>/metrics.json``.
+    ``teacher_info`` describes where the teacher came from (``_build_teacher_from_cfg`` returns it);
+    it is recorded in metrics.json and provenance.json. ``test_ds`` is scored only when
+    ``cfg["eval"]["test"]`` is true; passing it without that flag raises.
+    Returns the metrics dict that was written to ``<run_dir>/metrics.json``.
     """
     cfg = merge_cfg(DEFAULT_CFG, cfg)
     seed_everything(int(cfg["seed"]))
+    eval_test = bool(cfg.get("eval", {}).get("test", False))
+    if test_ds is not None and not eval_test:
+        raise ValueError("test_ds was given but eval.test is false; the test split is held out. "
+                         "Set eval.test=true (CLI --eval-test) for the final evaluation only.")
+    teacher_info = dict(teacher_info) if teacher_info else {
+        "source": "caller", "name": cfg["teacher"]["name"], "checkpoint": None, "untrained": None}
     device = pick_device(cfg["device"])
     amp = bool(cfg["amp"])
     out_dir = Path(results_dir) if results_dir is not None else Path(cfg["results_dir"]) / cfg["run_name"]
     out_dir.mkdir(parents=True, exist_ok=True)
     with open(out_dir / "config.yaml", "w") as f:
         yaml.safe_dump(cfg, f, sort_keys=False)
+    ck = teacher_info.get("checkpoint") or {}
+    write_provenance(out_dir, split_file=cfg["data"].get("split_file"),
+                     checkpoints=[ck["path"]] if ck.get("path") else [],
+                     extra={"run_kind": "distill", "run_name": cfg["run_name"], "teacher": teacher_info,
+                            "flags": {"eval_test": eval_test, "temperature": float(cfg["temperature"]),
+                                      "alpha": float(cfg["alpha"]), "beta": float(cfg.get("beta", 0.0)),
+                                      "student": cfg["student"]["name"], "img_size": int(cfg["img_size"]),
+                                      "amp": amp, "cache_teacher_logits": bool(cfg["cache_teacher_logits"]),
+                                      "seed": int(cfg["seed"])}})
     log.info("distill run %s -> %s (device=%s)", cfg["run_name"], out_dir, device)
 
     teacher = teacher.to(device).eval()
@@ -272,10 +326,10 @@ def distill(
 
     # Teacher reference on val (computed once; the teacher is frozen).
     teacher_val = evaluate(teacher, val_loader, device, amp)
-    log.info("teacher val macro-F1 %.4f", teacher_val["macro_f1"])
+    log.info("teacher val macro-F1-4 %.4f macro-F1 %.4f", teacher_val["macro_f1_4"], teacher_val["macro_f1"])
 
     history: list[dict] = []
-    best_f1 = -1.0
+    best_f1_4, best_loss = -math.inf, math.inf
     best_epoch = -1
     best_val: dict | None = None
     step = 0
@@ -319,11 +373,13 @@ def distill(
                          epoch, step, parts["total"], parts["kl"], parts["ce"], parts["aux_kl"], sched.get_last_lr()[0])
         val = evaluate(student, val_loader, device, amp)
         row = {
-            "epoch": epoch,
+            "epoch": epoch + 1,
             "train_loss": running["total"] / max(1, n_batches),
             "train_kl": running["kl"] / max(1, n_batches),
             "train_ce": running["ce"] / max(1, n_batches),
             "train_aux_kl": running["aux_kl"] / max(1, n_batches),
+            "val_loss": val["loss"],
+            "val_macro_f1_4": val["macro_f1_4"],
             "val_macro_f1": val["macro_f1"],
             "val_accuracy": val["accuracy"],
             "val_per_class_f1": {k: v["f1"] for k, v in val["per_class"].items()},
@@ -331,17 +387,21 @@ def distill(
             "elapsed_s": time.time() - t_start,
         }
         history.append(row)
-        log.info("epoch %d val macro-F1 %.4f acc %.4f per-class %s", epoch, val["macro_f1"], val["accuracy"],
+        log.info("epoch %d val loss %.4f macro-F1-4 %.4f macro-F1 %.4f acc %.4f per-class %s", epoch + 1,
+                 val["loss"], val["macro_f1_4"], val["macro_f1"], val["accuracy"],
                  {k: round(v, 3) for k, v in row["val_per_class_f1"].items()})
-        if _is_better(val["macro_f1"], best_f1):
-            best_f1, best_epoch, best_val = val["macro_f1"], epoch, val
+        if is_better(val["macro_f1_4"], val["loss"], best_f1_4, best_loss):
+            best_f1_4, best_loss, best_epoch, best_val = val["macro_f1_4"], val["loss"], epoch + 1, val
             ckpt = {
                 "student_state_dict": student.state_dict(),
                 "student_name": cfg["student"]["name"],
                 "num_classes": NUM_CLASSES,
                 "img_size": int(cfg["img_size"]),
-                "epoch": epoch,
-                "val_macro_f1": best_f1,
+                "epoch": epoch + 1,
+                "val_macro_f1_4": best_f1_4,
+                "val_macro_f1": val["macro_f1"],
+                "val_loss": best_loss,
+                "selection_metric": "val_macro_f1_4",
                 "config": cfg,
             }
             if aux_head is not None:
@@ -350,45 +410,79 @@ def distill(
 
     if best_val is None:  # epochs == 0
         best_val = evaluate(student, val_loader, device, amp)
-        best_f1, best_epoch = best_val["macro_f1"], -1
-        torch.save({"student_state_dict": student.state_dict(), "config": cfg}, out_dir / "best.pt")
+        best_f1_4, best_loss, best_epoch = best_val["macro_f1_4"], best_val["loss"], -1
+        torch.save({"student_state_dict": student.state_dict(), "student_name": cfg["student"]["name"],
+                    "num_classes": NUM_CLASSES, "img_size": int(cfg["img_size"]), "config": cfg}, out_dir / "best.pt")
+    best_is_last = best_epoch == epochs and epochs > 0
+    if best_is_last:
+        log.info("best epoch is the last epoch (%d); valid, the val score was still improving", best_epoch)
 
     metrics = {
         "run_name": cfg["run_name"],
         "student": cfg["student"]["name"],
         "teacher": cfg["teacher"]["name"],
+        "teacher_source": teacher_info.get("source"),
+        "teacher_untrained": teacher_info.get("untrained"),
+        "teacher_checkpoint": teacher_info.get("checkpoint"),
         "temperature": T,
         "alpha": alpha,
         "beta": beta,
         "img_size": int(cfg["img_size"]),
         "epochs": epochs,
         "best_epoch": best_epoch,
-        "macro_f1": float(best_f1),
+        "best_epoch_is_last": bool(best_is_last),
+        "selection_metric": "val_macro_f1_4",
+        "selection_tie_break": "val_loss",
+        "top_level_split": "val",
+        "macro_f1_4": float(best_val["macro_f1_4"]),
+        "macro_f1": float(best_val["macro_f1"]),
         "accuracy": float(best_val["accuracy"]),
         "weighted_f1": float(best_val["weighted_f1"]),
+        "val_loss": float(best_val["loss"]),
         "per_class": best_val["per_class"],
         "confusion": best_val["confusion"],
+        "teacher_macro_f1_4": float(teacher_val["macro_f1_4"]),
         "teacher_macro_f1": float(teacher_val["macro_f1"]),
         "teacher_accuracy": float(teacher_val["accuracy"]),
         "teacher_per_class": teacher_val["per_class"],
-        "macro_f1_drop_points": float(macro_f1_drop(teacher_val["macro_f1"], best_f1)),
+        # Accuracy target metric: VAL four-class macro-F1, teacher minus student, in points.
+        "macro_f1_drop_points": float(macro_f1_drop(teacher_val["macro_f1_4"], best_val["macro_f1_4"])),
+        "macro_f1_drop_split": "val",
+        "macro_f1_drop_metric": "macro_f1_4",
+        "macro_f1_6_drop_points": float(macro_f1_drop(teacher_val["macro_f1"], best_val["macro_f1"])),
         "student_params": count_params(student),
         "teacher_params": count_params(teacher),
         "student_macs": estimate_macs(student, int(cfg["img_size"])),
         "cache_teacher_logits": cache,
         "device": str(device),
         "train_time_s": time.time() - t_start,
+        "test_evaluated": False,
         "history": history,
     }
+    if eval_test and test_ds is not None:
+        state = torch.load(out_dir / "best.pt", map_location="cpu", weights_only=False)
+        student.load_state_dict(state["student_state_dict"])
+        test_loader = DataLoader(test_ds, batch_size=bs, shuffle=False, num_workers=nw)
+        s_test = evaluate(student, test_loader, device, amp)
+        t_test = evaluate(teacher, test_loader, device, amp)
+        metrics["test"] = {"student": s_test, "teacher": t_test,
+                           "macro_f1_drop_points": float(macro_f1_drop(t_test["macro_f1_4"], s_test["macro_f1_4"])),
+                           "macro_f1_drop_metric": "macro_f1_4"}
+        metrics["test_evaluated"] = True
     with open(out_dir / "metrics.json", "w") as f:
         json.dump(metrics, f, indent=2)
-    log.info("best epoch %d student macro-F1 %.4f vs teacher %.4f (drop %.2f points)",
-             best_epoch, best_f1, teacher_val["macro_f1"], metrics["macro_f1_drop_points"])
+    log.info("best epoch %d student val macro-F1-4 %.4f vs teacher %.4f (val drop %.2f points)",
+             best_epoch, metrics["macro_f1_4"], metrics["teacher_macro_f1_4"], metrics["macro_f1_drop_points"])
     return metrics
 
 
-SWEEP_COLUMNS = ["run_name", "temperature", "alpha", "beta", "macro_f1", "accuracy", "teacher_macro_f1",
-                 "macro_f1_drop_points", "best_epoch", "student_params", "student_macs", "train_time_s"]
+SWEEP_COLUMNS = ["run_name", "temperature", "alpha", "beta", "macro_f1_4", "macro_f1", "accuracy",
+                 "teacher_macro_f1_4", "teacher_macro_f1", "macro_f1_drop_points", "macro_f1_drop_split",
+                 "best_epoch", "student_params", "student_macs", "train_time_s", "skipped_existing"]
+
+
+def sweep_tag(T: float, alpha: float) -> str:
+    return f"T{float(T):g}_a{float(alpha):g}"
 
 
 def run_sweep(
@@ -400,12 +494,16 @@ def run_sweep(
     temperatures: list[float] | None = None,
     alphas: list[float] | None = None,
     sweep_dir: str | Path | None = None,
+    teacher_info: dict | None = None,
+    force: bool = False,
+    test_ds: Dataset | None = None,
 ) -> list[dict]:
     """Run ``distill`` once per (T, alpha) and write ``sweep_summary.csv``.
 
     Each run gets its own results dir ``<sweep_dir>/T{T}_a{alpha}`` and the summary
     lands at ``<sweep_dir>/sweep_summary.csv`` where ``sweep_dir`` defaults to
-    ``results/<run_name>``.
+    ``results/<run_name>``. A pair whose ``metrics.json`` already exists is skipped (its row is
+    read back from disk, ``skipped_existing=True``) unless ``force`` is true.
     """
     cfg = merge_cfg(DEFAULT_CFG, cfg)
     temperatures = list(temperatures or cfg["sweep"]["temperature"])
@@ -418,11 +516,21 @@ def run_sweep(
             run_cfg = copy.deepcopy(cfg)
             run_cfg["temperature"] = float(T)
             run_cfg["alpha"] = float(a)
-            tag = f"T{float(T):g}_a{float(a):g}"
+            tag = sweep_tag(T, a)
             run_cfg["run_name"] = f"{cfg['run_name']}_{tag}"
-            student = student_factory()
-            m = distill(run_cfg, teacher, student, train_ds, val_ds, results_dir=sweep_dir / tag)
-            rows.append({k: m.get(k) for k in SWEEP_COLUMNS})
+            existing = sweep_dir / tag / "metrics.json"
+            if existing.is_file() and not force:
+                log.info("sweep: %s already has metrics.json, skipping (use --force to rerun)", tag)
+                m = json.loads(existing.read_text())
+                skipped = True
+            else:
+                student = student_factory()
+                m = distill(run_cfg, teacher, student, train_ds, val_ds, results_dir=sweep_dir / tag,
+                            teacher_info=teacher_info, test_ds=test_ds)
+                skipped = False
+            row = {k: m.get(k) for k in SWEEP_COLUMNS}
+            row["skipped_existing"] = skipped
+            rows.append(row)
             _write_summary(sweep_dir / "sweep_summary.csv", rows)  # rewrite after every run so partial sweeps are usable
     return rows
 
@@ -438,32 +546,69 @@ def _write_summary(path: Path, rows: list[dict]) -> None:
 # ----------------------------------------------------------------------------- CLI
 
 
-def _build_teacher_from_cfg(cfg: dict, ckpt_path: str | None, device: torch.device) -> nn.Module:
-    """Build the teacher and load a checkpoint. Imports workstream 2 lazily."""
+def _build_teacher_from_cfg(cfg: dict, ckpt_path: str | None, device: torch.device) -> tuple[nn.Module, dict]:
+    """Build the frozen teacher; return ``(teacher, teacher_info)``. Imports workstream 2 lazily.
+
+    Rules (fail closed):
+      * source ``semdefect.teacher``: ``ckpt_path`` is required; build with ``pretrained=False`` at the
+        checkpoint's ``img_size`` and load with ``load_state_strict``.
+      * source ``timm``: a checkpoint is loaded strictly when given; without one, the random stand-in
+        teacher is allowed only when ``teacher.allow_untrained`` is true (smoke configs).
+    """
     tcfg = cfg["teacher"]
     source = tcfg.get("source", "semdefect.teacher")
+    allow_untrained = bool(tcfg.get("allow_untrained", False))
+    if source not in ("semdefect.teacher", "timm"):
+        raise ValueError(f"teacher.source must be 'semdefect.teacher' or 'timm', got {source!r}")
+    if source == "semdefect.teacher" and not ckpt_path:
+        raise ValueError("teacher.source is semdefect.teacher but no --teacher-ckpt was given; distilling from an "
+                         "untrained teacher is refused. Pass --teacher-ckpt results/teacher_dinov2_224/best.pt "
+                         "(written by semdefect.teacher.train).")
+    if source == "timm" and not ckpt_path and not allow_untrained:
+        raise ValueError("teacher.source is timm and no --teacher-ckpt was given; a random stand-in teacher needs "
+                         "teacher.allow_untrained: true in the config (smoke runs only).")
+    if ckpt_path and not Path(ckpt_path).is_file():
+        raise FileNotFoundError(f"teacher checkpoint not found: {ckpt_path}")
+
     if source == "timm":
         # Smoke / fallback path: any timm classifier (for example resnet18) as a stand-in teacher.
-        teacher = build_student(tcfg["name"], num_classes=NUM_CLASSES, pretrained=bool(tcfg.get("pretrained", False)),
+        pretrained = bool(tcfg.get("pretrained", False)) and not ckpt_path
+        teacher = build_student(tcfg["name"], num_classes=NUM_CLASSES, pretrained=pretrained,
                                 img_size=int(cfg["img_size"]))
     else:
         from semdefect.teacher import build_teacher  # workstream 2
+        from semdefect.teacher.model import resolve_teacher_name
 
-        teacher = build_teacher(name=tcfg["name"], num_classes=NUM_CLASSES)
+        meta = checkpoint_meta(ckpt_path) or {}
+        want = resolve_teacher_name(tcfg["name"])
+        if meta.get("timm_name") and meta["timm_name"] != want:
+            raise CheckpointError(f"teacher checkpoint {ckpt_path} holds {meta['timm_name']!r} but the config asks "
+                                  f"for {tcfg['name']!r} ({want!r})")
+        # Build at the checkpoint's training resolution so the ViT pos-embed shape matches; the
+        # teacher still accepts other input sizes via dynamic_img_size.
+        t_img = int(tcfg.get("img_size") or meta.get("img_size") or cfg["img_size"])
+        teacher = build_teacher(name=tcfg["name"], num_classes=NUM_CLASSES, pretrained=False, img_size=t_img,
+                                drop_path=0.0)
+
+    ckpt_info = None
     if ckpt_path:
-        state = torch.load(ckpt_path, map_location="cpu", weights_only=False)
-        for key in ("model_state_dict", "state_dict", "model", "teacher_state_dict"):
-            if isinstance(state, dict) and key in state and isinstance(state[key], dict):
-                state = state[key]
-                break
-        missing, unexpected = teacher.load_state_dict(state, strict=False)
-        if missing or unexpected:
-            log.warning("teacher checkpoint loaded with missing=%d unexpected=%d keys", len(missing), len(unexpected))
-    return teacher.to(device).eval()
+        try:
+            ckpt_info = load_state_strict(teacher, ckpt_path)
+        except RuntimeError as e:  # e.g. a tensor size mismatch raised by load_state_dict itself
+            if isinstance(e, CheckpointError):
+                raise
+            raise CheckpointError(f"teacher checkpoint {ckpt_path} does not fit the model: {e}") from e
+        ckpt_info = {k: ckpt_info[k] for k in ("path", "sha256", "key")}
+        log.info("teacher checkpoint %s loaded strictly (sha256 %s)", ckpt_path, ckpt_info["sha256"][:12])
+    else:
+        log.warning("UNTRAINED stand-in teacher %s (teacher.allow_untrained=true); results are a smoke test only",
+                    tcfg["name"])
+    info = {"source": source, "name": tcfg["name"], "checkpoint": ckpt_info, "untrained": ckpt_path is None}
+    return teacher.to(device).eval(), info
 
 
-def _build_datasets_from_cfg(cfg: dict):
-    """Build train/val datasets. Imports workstream 1 lazily."""
+def _build_datasets_from_cfg(cfg: dict, with_test: bool = False):
+    """Build train/val (and, only if asked, test) datasets. Imports workstream 1 lazily."""
     from semdefect.data import CarinthiaDataset, build_transforms  # workstream 1
 
     size = int(cfg["img_size"])
@@ -479,7 +624,20 @@ def _build_datasets_from_cfg(cfg: dict):
         train_tf = val_tf  # caching requires deterministic inputs
     train_ds = CarinthiaDataset(d["csv_path"], d["root"], split_file=d.get("split_file"), split="train", transform=train_tf)
     val_ds = CarinthiaDataset(d["csv_path"], d["root"], split_file=d.get("split_file"), split="val", transform=val_tf)
-    return train_ds, val_ds
+    test_ds = (CarinthiaDataset(d["csv_path"], d["root"], split_file=d.get("split_file"), split="test",
+                                transform=val_tf) if with_test else None)
+    return train_ds, val_ds, test_ds
+
+
+def check_inputs(cfg: dict) -> None:
+    """Fail before any compute if the data root, CSV or split file is wrong."""
+    from semdefect.common.paths import check_data_root
+
+    d = cfg["data"]
+    check_data_root(d["csv_path"], d["root"])
+    if d.get("split_file") and not Path(d["split_file"]).is_file():
+        raise FileNotFoundError(f"split file not found: {d['split_file']} (canonical: {SPLIT_FILE}; "
+                                f"create it with semdefect.data.splits.make_splits)")
 
 
 def _parse_floats(s: str | None) -> list[float] | None:
@@ -497,6 +655,9 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--temperatures", default=None, help="comma list for --sweep, e.g. 2,4,8")
     p.add_argument("--alphas", default=None, help="comma list for --sweep, e.g. 0.5,0.7,0.9")
     p.add_argument("--split-file", default=None, help="split JSON from semdefect.data.splits.make_splits")
+    p.add_argument("--force", action="store_true", help="--sweep: rerun pairs whose metrics.json already exists")
+    p.add_argument("--eval-test", action="store_true",
+                   help="also score the held-out test split (final evaluation only; sets eval.test=true)")
     return p
 
 
@@ -506,12 +667,15 @@ def main(argv: list[str] | None = None) -> int:
     cfg = load_cfg(args.config, args.set)
     if args.split_file:
         cfg["data"]["split_file"] = args.split_file
+    if args.eval_test:
+        cfg.setdefault("eval", {})["test"] = True
     seed_everything(int(cfg["seed"]))
     device = pick_device(cfg["device"])
     log.info("config:\n%s", yaml.safe_dump(cfg, sort_keys=False))
+    check_inputs(cfg)  # wrong data root / split file fails here, before any model is built
 
-    teacher = _build_teacher_from_cfg(cfg, args.teacher_ckpt, device)
-    train_ds, val_ds = _build_datasets_from_cfg(cfg)
+    teacher, teacher_info = _build_teacher_from_cfg(cfg, args.teacher_ckpt, device)
+    train_ds, val_ds, test_ds = _build_datasets_from_cfg(cfg, with_test=bool(cfg["eval"].get("test", False)))
     scfg = cfg["student"]
 
     def student_factory() -> nn.Module:
@@ -520,11 +684,13 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.sweep:
         rows = run_sweep(cfg, teacher, student_factory, train_ds, val_ds,
-                         temperatures=_parse_floats(args.temperatures), alphas=_parse_floats(args.alphas))
+                         temperatures=_parse_floats(args.temperatures), alphas=_parse_floats(args.alphas),
+                         teacher_info=teacher_info, force=args.force, test_ds=test_ds)
         for r in rows:
-            log.info("sweep T=%s alpha=%s macro-F1 %.4f drop %.2f", r["temperature"], r["alpha"], r["macro_f1"], r["macro_f1_drop_points"])
+            log.info("sweep T=%s alpha=%s val macro-F1-4 %.4f val drop %.2f%s", r["temperature"], r["alpha"],
+                     r["macro_f1_4"], r["macro_f1_drop_points"], " (skipped, existing)" if r["skipped_existing"] else "")
     else:
-        distill(cfg, teacher, student_factory(), train_ds, val_ds)
+        distill(cfg, teacher, student_factory(), train_ds, val_ds, teacher_info=teacher_info, test_ds=test_ds)
     return 0
 
 

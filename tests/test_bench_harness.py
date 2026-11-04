@@ -43,7 +43,7 @@ def test_run_benchmark_writes_csv_and_meta(tmp_path, resnet18_tiny):
         assert float(d["images_per_sec"]) > 0
         assert d["backend"] == "eager" and d["provider"] == "cpu" and d["precision"] == "fp32"
         assert int(d["warmup"]) == 2 and int(d["iters"]) == 3 and int(d["img_size"]) == 32
-        assert float(d["peak_mem_mb"]) == 0.0 and "peak_mem_mb" in d["notes"]
+        assert d["peak_mem_mb"] == "nan" and d["memory_scope"] == "not_measured_cpu"
         assert float(d["model_size_mb"]) > 0
         assert d["device"] == "cpu"
     for r in rows:
@@ -52,7 +52,8 @@ def test_run_benchmark_writes_csv_and_meta(tmp_path, resnet18_tiny):
     meta_path = out / "bench_meta.json"
     assert meta_path.exists()
     meta = json.loads(meta_path.read_text())
-    for key in ("torch_version", "cuda_version", "gpu_name", "driver_version", "cpu_model", "git_commit"):
+    for key in ("torch_version", "cuda_version", "gpu_name", "driver_version", "cpu_model", "git_commit",
+                "numerics", "memory_scope"):
         assert key in meta
     assert meta["torch_version"] == torch.__version__
 

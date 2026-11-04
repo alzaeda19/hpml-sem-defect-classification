@@ -6,6 +6,8 @@ skipped with a reason, never failed. CPU-only, no network, no real data.
 """
 from __future__ import annotations
 
+import re
+
 import importlib
 import json
 from pathlib import Path
@@ -132,7 +134,9 @@ def test_sbatch_scripts_follow_conventions(path: Path | None):
         stripped = line.strip()
         if stripped.startswith("#"):
             continue  # comments and #SBATCH directives
-        assert "sbatch " not in stripped, f"{rel}: must not invoke sbatch itself (no auto-submission): {stripped!r}"
+        # an actual sbatch command word (start of line or after ; & | ( or backtick), not a filename like x.sbatch
+        assert not re.search(r"(^|[;&|(`]\s*)sbatch\s", stripped), \
+            f"{rel}: must not invoke sbatch itself (no auto-submission): {stripped!r}"
 
 
 # (f) no em dashes -----------------------------------------------------------------------------

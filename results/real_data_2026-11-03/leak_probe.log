@@ -1,0 +1,36 @@
+# 2026-11-04T02:49:35Z cmd: PYTHONPATH=src OMP_NUM_THREADS=1 python3 scripts/leak_probe.py --root data_real/carinthia --split-file splits/carinthia_seed42.json --splits train --bootstrap 1000 --out results/real_data_2026-11-03/leak_probe.json
+leak probe on splits ['train'] (test split NOT read): 3215 images, class counts {"c1": 39, "c2": 6, "c3": 2806, "c4": 203, "c5": 2, "c6_no_defect": 159}, sizes {"480x480": 3215}
+strip            c6 vs rest AUC [95% CI]        macro OvR AUC [95% CI]        
+right            0.993 [0.987, 0.997]           0.894 [0.869, 0.916]
+left             0.986 [0.971, 0.997]           0.921 [0.903, 0.935]
+top              0.992 [0.977, 1.000]           0.902 [0.875, 0.926]
+bottom           1.000 [0.999, 1.000]           0.928 [0.912, 0.942]
+right_block4     0.990 [0.982, 0.996]           0.898 [0.875, 0.918]
+left_block4      0.979 [0.964, 0.991]           0.918 [0.904, 0.931]
+right_uncropped  1.000 [1.000, 1.000]           0.911 [0.889, 0.929]
+paired difference vs control (AUC minus control [95% CI]):
+  right - left: c6 +0.007 [-0.005, +0.022]  macro -0.026 [-0.048, -0.005]
+  top - left: c6 +0.006 [-0.012, +0.021]  macro -0.018 [-0.046, +0.006]
+  bottom - left: c6 +0.014 [+0.003, +0.028]  macro +0.008 [-0.011, +0.028]
+  right_block4 - left_block4: c6 +0.011 [-0.003, +0.027]  macro -0.020 [-0.041, +0.003]
+  right_uncropped - left: c6 +0.014 [+0.003, +0.029]  macro -0.010 [-0.028, +0.007]
+verdicts:
+  right:c6_vs_rest: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage
+  right:macro_ovr: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage
+  top:c6_vs_rest: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage
+  top:macro_ovr: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage
+  bottom:c6_vs_rest: LEAKAGE RISK: AUC clearly above the control (paired difference CI above 0)
+  bottom:macro_ovr: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage
+  right_block4:c6_vs_rest: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage
+  right_block4:macro_ovr: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage
+  right_uncropped:c6_vs_rest: LEAKAGE RISK: AUC clearly above the control (paired difference CI above 0)
+  right_uncropped:macro_ovr: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage
+positive control (uncropped right strip, c6 vs rest): AUC 1.000 [1.000, 1.000] -> positive control detects the uncropped border; the probe is sensitive to a border-sized signal
+rules:
+  - Edge strips can legitimately differ by class because content differs by class; the left strip is the control because the border artifact is on the right edge only.
+  - A right-strip AUC clearly above the left-control AUC (paired bootstrap difference CI entirely above 0) indicates a leakage risk.
+  - A chance-level AUC, or a 95% CI that includes 0.5, is 'no evidence of leakage from this probe', NOT proof of no leakage: a CNN or ViT may exploit signals a linear probe on column statistics cannot.
+  - If the positive control (uncropped right strip, class 6 vs rest) has AUC below 0.9, the probe is not sensitive enough and its negative results mean little.
+SUMMARY: right strip after 4 px crop, class 6 vs rest: AUC 0.993 (95% CI 0.987 to 0.997) vs left control 0.986; verdict: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage. Positive control: positive control detects the uncropped border; the probe is sensitive to a border-sized signal.
+runtime_s: {"load": 4.8, "total": 25.8}
+report -> results/real_data_2026-11-03/leak_probe.json

@@ -1,70 +1,79 @@
-"""Parity of eager vs torch.compile vs ONNX Runtime on REAL dataset images and on N(0,1) noise.
+"""Parity of eager fp32 vs ONNX Runtime and torch.compile on REAL dataset images (primary).
 
-The benchmark harness's --parity-against-eager uses N(0,1) input. For a BatchNorm network that
-input is far outside the training distribution and inflates logits, so absolute and even
-relative differences on noise do not describe deployment behaviour. This script reports both
-so the gap is explicit. Logits are compared with max abs diff, relative diff (max abs diff /
-max |eager logit|) and top-1 agreement.
+Uses exactly the harness functions (`load_model`, `load_parity_images`, `parity_report`), so the
+numbers match `python -m semdefect.bench.harness --parity-against-eager`. Real images from the VAL
+split (default) are the primary parity input; N(0,1) noise is reported only as a labelled
+secondary diagnostic (for a BatchNorm network it is far outside the training distribution and
+inflates logits). Reported per candidate: max abs diff, relative diff (max abs diff / max |eager
+logit|), mean abs diff, top-1 agreement.
 
-    PYTHONPATH=src python3 scripts/parity_check.py --ckpt results/<run>/best.pt --onnx <fp32.onnx> \
-        --csv <carinthia.csv> --root <root> --split-file <splits.json> --img-size 64
+    PYTHONPATH=src python3 scripts/parity_check.py --ckpt results/distill_effb0/best.pt \
+        --onnx results/export_effb0/student_fp32.onnx --img-size 224 [--out parity_check.json]
 """
 from __future__ import annotations
 
 import argparse
 import json
+from pathlib import Path
 
-import numpy as np
 import torch
 
-from semdefect.bench.harness import load_model
-from semdefect.data import CarinthiaDataset, build_transforms
+from semdefect.bench.backends import OnnxRuntimeRunner, TorchCompileRunner, TorchEagerRunner
+from semdefect.bench.harness import load_model, load_parity_images, parity_report
+from semdefect.common import paths
 
 
-def stats(ref: np.ndarray, cand: np.ndarray) -> dict:
-    d = np.abs(ref - cand)
-    return {"max_abs_diff": float(d.max()), "rel_diff": float(d.max() / max(np.abs(ref).max(), 1e-12)),
-            "top1_agreement": float((ref.argmax(1) == cand.argmax(1)).mean()), "max_abs_logit": float(np.abs(ref).max())}
-
-
-def main():
-    p = argparse.ArgumentParser()
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--ckpt", required=True)
-    p.add_argument("--model-name", default="efficientnet_b0")
+    p.add_argument("--model-name", default=None, help="default: checkpoint student_name")
+    p.add_argument("--model-kind", choices=["auto", "teacher", "student"], default="student")
     p.add_argument("--onnx", default=None)
-    p.add_argument("--csv", required=True)
-    p.add_argument("--root", required=True)
-    p.add_argument("--split-file", required=True)
-    p.add_argument("--split", default="test")
-    p.add_argument("--img-size", type=int, default=64)
-    p.add_argument("--n", type=int, default=32)
-    p.add_argument("--seed", type=int, default=42)
+    p.add_argument("--csv", default=paths.REAL_CSV)
+    p.add_argument("--root", default=paths.REAL_DATA_ROOT)
+    p.add_argument("--split-file", default=paths.SPLIT_FILE)
+    p.add_argument("--split", choices=["train", "val", "test"], default="val")
+    p.add_argument("--img-size", type=int, default=224)
+    p.add_argument("--n", type=int, default=64)
+    p.add_argument("--batch-size", type=int, default=8)
+    p.add_argument("--atol", type=float, default=1e-3)
+    p.add_argument("--seed", type=int, default=0)
     p.add_argument("--no-compile", action="store_true")
-    a = p.parse_args()
+    p.add_argument("--no-noise", action="store_true", help="skip the secondary noise diagnostic")
+    p.add_argument("--out", default=None, help="also write the JSON here")
+    a = p.parse_args(argv)
     torch.set_num_threads(1)
-    m = load_model(a.model_name, a.ckpt, kind="student")
-    ds = CarinthiaDataset(a.csv, a.root, split_file=a.split_file, split=a.split, transform=build_transforms(a.img_size, train=False))
-    real = torch.stack([ds[i][0] for i in range(min(a.n, len(ds)))])
-    noise = torch.randn(real.shape, generator=torch.Generator().manual_seed(a.seed))
-    out = {"n_images": int(real.shape[0]), "split": a.split, "note": "real = dataset images; noise = N(0,1) harness-style input"}
-    with torch.no_grad():
-        e_real, e_noise = m(real).numpy(), m(noise).numpy()
-    if a.onnx:
-        import onnxruntime as ort
+    from semdefect.common.checkpoint import checkpoint_meta
 
-        s = ort.InferenceSession(a.onnx, providers=["CPUExecutionProvider"])
-        name = s.get_inputs()[0].name
-        out["ort_cpu"] = {"real": stats(e_real, s.run(None, {name: real.numpy()})[0]),
-                          "noise": stats(e_noise, s.run(None, {name: noise.numpy()})[0])}
+    name = a.model_name or (checkpoint_meta(a.ckpt) or {}).get("student_name") or "efficientnet_b0"
+    model = load_model(name, a.ckpt, kind=a.model_kind, img_size=a.img_size)
+    real_x, real_info = load_parity_images(a.csv, a.root, a.split_file, a.split, a.n, a.img_size, a.seed)
+    noise_x = None if a.no_noise else torch.randn(real_x.shape, generator=torch.Generator().manual_seed(a.seed + 1))
+    ref = TorchEagerRunner()
+    ref.prepare(model, a.batch_size, a.img_size, "cpu")
+    out = {"device": "cpu", "reference": "eager fp32", "split": a.split, "n_images": int(real_x.shape[0]),
+           "checkpoint": model.semdefect_ckpt_info.get("path"), "checkpoint_sha256": model.semdefect_ckpt_info.get("sha256")}
+    if a.onnx:
+        cand = OnnxRuntimeRunner(providers=["CPUExecutionProvider"])
+        cand.prepare(a.onnx, a.batch_size, a.img_size, "cpu")
+        out["ort_cpu"] = parity_report(ref, cand, real_x, real_info, noise_x, a.atol, 1.0, a.batch_size)
+        cand.teardown()
     if not a.no_compile:
-        try:
-            c = torch.compile(m)
-            with torch.no_grad():
-                out["torch_compile"] = {"real": stats(e_real, c(real).numpy()), "noise": stats(e_noise, c(noise).numpy())}
-        except Exception as exc:  # pragma: no cover
-            out["torch_compile"] = {"error": repr(exc)}
-    print(json.dumps(out, indent=2))
+        cand = TorchCompileRunner()
+        cand.prepare(model, a.batch_size, a.img_size, "cpu")
+        out["torch_compile"] = parity_report(ref, cand, real_x, real_info, noise_x, a.atol, 1.0, a.batch_size)
+        out["torch_compile"]["compile_ok"] = cand.compile_ok
+        cand.teardown()
+    for v in out.values():
+        if isinstance(v, dict):
+            v.pop("primary_file_names", None)
+    text = json.dumps(out, indent=2)
+    print(text)
+    if a.out:
+        Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+        Path(a.out).write_text(text)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

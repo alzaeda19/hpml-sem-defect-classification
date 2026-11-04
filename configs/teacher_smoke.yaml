@@ -10,9 +10,9 @@ model:
   drop_path: 0.0
   grad_checkpointing: false
 data:
-  csv_path: data/carinthia.csv
-  root: .
-  split_file: data/splits_seed42.json
+  csv_path: data_real/carinthia/data/carinthia.csv   # common.paths.REAL_CSV
+  root: data_real/carinthia                          # contains data/ (common.paths.REAL_DATA_ROOT)
+  split_file: splits/carinthia_seed42.json           # common.paths.SPLIT_FILE
   num_workers: 0
 train:
   epochs: 1
@@ -27,3 +27,5 @@ train:
   grad_clip: 1.0
   amp: false
   log_every: 0
+eval:
+  test: false        # held-out test split; enable only for the final evaluation (CLI --eval-test)

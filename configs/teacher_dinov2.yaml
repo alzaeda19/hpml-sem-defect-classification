@@ -1,4 +1,5 @@
 # Teacher fine-tune: DINOv2 ViT-B/14 at 224 px on Carinthia (real run on Greene, one A100).
+# Writes results/teacher_dinov2_224/best.pt (common.paths.TEACHER_CKPT).
 # Override any key with: python -m semdefect.teacher.train --config configs/teacher_dinov2.yaml --set train.epochs=1
 run_name: teacher_dinov2_224
 seed: 42
@@ -11,9 +12,9 @@ model:
   drop_path: 0.1
   grad_checkpointing: false
 data:
-  csv_path: data/carinthia.csv
-  root: .
-  split_file: data/splits_seed42.json
+  csv_path: data_real/carinthia/data/carinthia.csv   # common.paths.REAL_CSV
+  root: data_real/carinthia                          # contains data/ (common.paths.REAL_DATA_ROOT)
+  split_file: splits/carinthia_seed42.json           # common.paths.SPLIT_FILE
   num_workers: 8
 train:
   epochs: 15
@@ -28,3 +29,5 @@ train:
   grad_clip: 1.0
   amp: true                    # bf16 autocast on CUDA
   log_every: 20
+eval:
+  test: false        # held-out test split; enable only for the final evaluation (CLI --eval-test)

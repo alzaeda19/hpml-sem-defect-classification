@@ -84,13 +84,23 @@ def test_ort_cpu_matches_eager(resnet18_tiny, resnet18_onnx):
     cand.teardown()
 
 
-def test_ort_unavailable_provider_is_noted(resnet18_onnx):
+def test_ort_gpu_provider_request_fails_closed(resnet18_onnx):
+    """Regression: a requested CUDA/TensorRT EP that falls back to CPU must raise, not give a CPU row."""
+    from semdefect.bench.backends import ProviderMismatch
+
+    import onnxruntime as ort
+
+    if "CUDAExecutionProvider" in ort.get_available_providers():
+        pytest.skip("onnxruntime-gpu present; the CPU-fallback path does not apply")
     r = backends.OnnxRuntimeRunner(providers=["TensorrtExecutionProvider", "CUDAExecutionProvider", "CPUExecutionProvider"])
-    r.prepare(resnet18_onnx, 1, IMG, "cpu")
-    assert r.provider in r.session.get_providers()
-    if r.provider == "CPUExecutionProvider":
-        assert any("not available" in n for n in r.notes)
-    r.teardown()
+    with pytest.raises(ProviderMismatch):
+        r.prepare(resnet18_onnx, 1, IMG, "cpu")
+    r2 = backends.OnnxRuntimeRunner(providers=["CPUExecutionProvider"])
+    with pytest.raises(ProviderMismatch):
+        r2.prepare(resnet18_onnx, 1, IMG, "cuda")  # device cuda but CPU EP active
+    with pytest.raises(ProviderMismatch):  # through run_benchmark it is fatal, not a FAILED row
+        run_benchmark(backends.OnnxRuntimeRunner(providers=["CUDAExecutionProvider"]), resnet18_onnx,
+                      batch_sizes=(1,), img_size=IMG, warmup=1, iters=1, device="cpu")
 
 
 def test_ort_bench_row(tmp_path, resnet18_onnx):
@@ -115,15 +125,15 @@ def test_tensorrt_runner_not_available_here(tmp_path):
         r.prepare(fake, 1, IMG, "cpu")
 
 
-def test_tensorrt_bench_row_records_failure(tmp_path):
-    """Through run_benchmark the NotAvailable error becomes a FAILED note, not an exception."""
+def test_tensorrt_unavailable_is_fatal_in_run_benchmark(tmp_path):
+    """NotAvailable is a configuration error: run_benchmark raises instead of writing a FAILED row."""
+    if _has_trt():
+        pytest.skip("tensorrt installed")
     fake = tmp_path / "x.engine"
     fake.write_bytes(b"\x00")
-    rows = run_benchmark(backends.TensorRTRunner(), fake, batch_sizes=(1,), img_size=IMG, warmup=1, iters=1,
-                         device="cpu")
-    assert rows[0].backend == "trt"
-    if not _has_trt():
-        assert "FAILED NotAvailable" in rows[0].notes
+    with pytest.raises(NotAvailable):
+        run_benchmark(backends.TensorRTRunner(), fake, batch_sizes=(1,), img_size=IMG, warmup=1, iters=1,
+                      device="cpu", out_dir=tmp_path / "out")
 
 
 def _has_trt() -> bool:

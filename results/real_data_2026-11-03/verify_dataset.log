@@ -1,0 +1,42 @@
+# 2026-11-04T02:48:48Z cmd: PYTHONPATH=src python3 scripts/verify_dataset.py --root data_real/carinthia --out results/real_data_2026-11-03/verify_report.json
+rows: 4591  missing files: 0
+class counts: {"c1": 55, "c2": 8, "c3": 4008, "c4": 289, "c5": 4, "c6_no_defect": 227}
+image sizes (WxH: count): {"480x480": 4591}
+image sizes per class:
+  c1: {"480x480": 55}
+  c2: {"480x480": 8}
+  c3: {"480x480": 4008}
+  c4: {"480x480": 289}
+  c5: {"480x480": 4}
+  c6_no_defect: {"480x480": 227}
+modes: {"L": 4591}  per class: {"c1": {"L": 55}, "c2": {"L": 8}, "c3": {"L": 4008}, "c4": {"L": 289}, "c5": {"L": 4}, "c6_no_defect": {"L": 227}}
+mean bytes per file: 31849.6
+mean bytes per class: {"c1": 33519.9, "c2": 32759.1, "c3": 31529.2, "c4": 35680.5, "c5": 37059.2, "c6_no_defect": 32101.1}
+right-border width histogram (class: {width: count}):
+  c1: {"2": 1, "3": 54}
+  c2: {"3": 8}
+  c3: {"3": 4008}
+  c4: {"1": 1, "3": 288}
+  c5: {"3": 4}
+  c6_no_defect: {"2": 213, "3": 14}
+near-duplicate pairs (dhash Hamming <= 2): 139778 (83 across classes), groups: 25
+  hashed after removing the right 4 px; pair distance hist: {"0": 7244, "1": 37062, "2": 95472}
+  group size counts (size: n_groups): {"2": 17, "3": 5, "4": 1, "172": 1, "3123": 1}; images in groups: 3348; mixed-class groups: 1
+exact byte-identical duplicate groups: 0 (0 across classes)
+  largest: size 3123 first 0017618f77bc4dcfb36823422bd3d04c.jpg classes {"c3": 3100, "c4": 14, "c6_no_defect": 9}
+  largest: size 172 first 0037f2474b034ca384a3d3ef1911fe1d.jpg classes {"c6_no_defect": 172}
+  largest: size 4 first 9bd2774e0d0d4c7286ec9ff2248c5e4c.jpg classes {"c3": 4}
+  largest: size 3 first 30b275ef76f44e788dcd147b4a5a899b.jpg classes {"c6_no_defect": 3}
+  largest: size 3 first 31721502c5e5487fa141a9da48b457ec.jpg classes {"c3": 3}
+  (the dhash screen above is kept for the record; see params.dhash_screen_validity)
+verified detector: 1185 high-pass candidates (r >= 0.6), 1185 checked at full resolution, 1 verified pairs (full r >= 0.975), 0 across classes; groups: 1 sizes {"2": 1}
+  candidate full-res r histogram (bin lower edge: count): {"0.00": 1, "0.10": 2, "0.25": 3, "0.35": 2, "0.40": 3, "0.45": 4, "0.50": 3, "0.55": 1, "0.60": 2, "0.65": 2, "0.70": 13, "0.75": 38, "0.80": 157, "0.85": 430, "0.90": 476, "0.95": 48}
+  top candidate: full r 0.983 hp r 0.840 mad 3.19 6830f9ceb59a485681c6f5392493edc9.jpg (c4) ~ b76d11f40521489ca4d2bf47804d81d1.jpg (c4) verified=True
+  top candidate: full r 0.970 hp r 0.640 mad 2.73 50dc00edc234406fa3116b9e5ed8a835.jpg (c3) ~ 80d42ccc99924175830bcba8b65a8388.jpg (c3) verified=False
+  top candidate: full r 0.964 hp r 0.612 mad 2.40 9697fb1812a0427b81e44ceced009774.jpg (c3) ~ ca4e196af5f3466baaeda899608a202f.jpg (c3) verified=False
+  top candidate: full r 0.964 hp r 0.683 mad 2.38 3b9fc8287d5d419d9a178d1ef4a27ec5.jpg (c3) ~ a4fb8338be384c0281fbe8cd1e411e2c.jpg (c3) verified=False
+  top candidate: full r 0.963 hp r 0.623 mad 2.68 10f990e60e1c493bb4037ee509be0fd0.jpg (c3) ~ d72e9ce8f05a40b894ea89f693df9d9c.jpg (c3) verified=False
+  top candidate: full r 0.962 hp r 0.621 mad 2.52 005c8ca282ba4f16b10b5322b0af2989.jpg (c3) ~ cd3981aace0942048e1470eedc335fe0.jpg (c3) verified=False
+  top candidate: full r 0.961 hp r 0.652 mad 2.79 1a9b7e540b3944509c91efedaa1c007d.jpg (c3) ~ b2949dcd07d44f9a94cf4405b5d2902d.jpg (c3) verified=False
+  top candidate: full r 0.960 hp r 0.625 mad 2.45 5419b5659e2a454f9ab27230e08d9b3c.jpg (c3) ~ 88e6547fe5e342cfaffcf14cb61d8195.jpg (c3) verified=False
+report -> results/real_data_2026-11-03/verify_report.json

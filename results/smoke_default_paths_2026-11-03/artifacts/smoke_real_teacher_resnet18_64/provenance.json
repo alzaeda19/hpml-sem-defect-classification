@@ -1,0 +1,54 @@
+{
+  "utc_time": "2026-11-04T02:56:01+00:00",
+  "git_commit": "0140218ffbf0aed5c0c8e5eebbf9c5a8509b2d55",
+  "git_dirty": true,
+  "argv": [
+    "/home/claude/sem-defect-project/src/semdefect/teacher/train.py",
+    "--config",
+    "configs/teacher_smoke.yaml",
+    "--set",
+    "run_name=smoke_real_teacher_resnet18_64",
+    "--set",
+    "train.epochs=1"
+  ],
+  "cwd": "/home/claude/sem-defect-project",
+  "host": "vm",
+  "platform": "Linux-6.18.44-fc-v233-x86_64-with-glibc2.39",
+  "slurm": {},
+  "versions": {
+    "python": "3.13.16",
+    "torch": "2.14.1+cpu",
+    "torchvision": "0.29.1+cpu",
+    "timm": "1.0.30",
+    "onnx": "1.23.2",
+    "onnxruntime": "1.29.0",
+    "tensorrt": null,
+    "numpy": "2.5.3"
+  },
+  "torch": {
+    "cuda_available": false,
+    "cuda_version": null,
+    "cudnn_version": null,
+    "cudnn_benchmark": false,
+    "cudnn_deterministic": true,
+    "matmul_allow_tf32": false,
+    "cudnn_allow_tf32": true,
+    "float32_matmul_precision": "highest",
+    "num_threads": 1
+  },
+  "hf_hub_offline": "1",
+  "split_file": {
+    "path": "splits/carinthia_seed42.json",
+    "sha256": "4431a2848ce6ddc8ba2243e40aab3286d0cf0f07cd1708160dd978f331f2b05d"
+  },
+  "run_kind": "teacher_train",
+  "run_name": "smoke_real_teacher_resnet18_64",
+  "flags": {
+    "eval_test": false,
+    "model": "resnet18",
+    "pretrained": false,
+    "img_size": 64,
+    "amp": false,
+    "seed": 42
+  }
+}

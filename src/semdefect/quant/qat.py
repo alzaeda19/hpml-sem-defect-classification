@@ -255,16 +255,18 @@ class _FakeQuantBase(nn.Module):
     def freeze(self) -> None:
         """Turn observed activation range into an asymmetric int8 scale / zero point."""
         with torch.no_grad():
-            lo = torch.minimum(self.act_min, torch.tensor(0.0))
-            hi = torch.maximum(self.act_max, torch.tensor(0.0))
+            # Every constant lives on the buffers' device so calibration also works on CUDA.
+            zero = torch.zeros_like(self.act_min)
+            lo = torch.minimum(self.act_min, zero)
+            hi = torch.maximum(self.act_max, zero)
             if not torch.isfinite(lo) or not torch.isfinite(hi):
-                lo, hi = torch.tensor(-1.0), torch.tensor(1.0)
+                lo, hi = zero - 1.0, zero + 1.0
             scale = (hi - lo) / float(self.qmax - self.qmin)
             scale = torch.clamp(scale, min=1e-8)
             zp = torch.round(self.qmin - lo / scale).clamp(self.qmin, self.qmax)
             self.act_scale = scale.reshape(())
             self.act_zero_point = zp.to(torch.int32).reshape(())
-            self.calibrated = torch.tensor(True)
+            self.calibrated = torch.ones((), dtype=torch.bool, device=self.act_min.device)
 
     def _fq_act(self, x: torch.Tensor) -> torch.Tensor:
         if self.calibrating:
@@ -284,7 +286,7 @@ class _FakeQuantBase(nn.Module):
             return torch.fake_quantize_per_channel_affine(w, scale, zp, 0, self.qmin, self.qmax)
         amax = w.detach().abs().max().clamp(min=1e-8)
         scale = (amax / float(self.qmax)).reshape(())
-        zp = torch.zeros((), dtype=torch.int32)
+        zp = torch.zeros((), dtype=torch.int32, device=w.device)
         return torch.fake_quantize_per_tensor_affine(w, scale, zp, self.qmin, self.qmax)
 
 

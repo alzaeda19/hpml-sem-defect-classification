@@ -219,18 +219,23 @@ def build_trt_command(
     precision: str = "int8",
     calib_cache: str | os.PathLike | None = None,
     min_batch: int = 1,
-    opt_batch: int = 8,
-    max_batch: int = 32,
+    opt_batch: int = 64,
+    max_batch: int = 64,
     img_size: int = 224,
     input_name: str = "input",
     qdq_in_graph: bool | None = None,
     workspace_mb: int = 4096,
     extra_args: list[str] | None = None,
+    no_tf32: bool | None = None,
 ) -> str:
     """Return the `trtexec` command string for Greene. Nothing is executed here.
 
+    Engines are written with the `.engine` suffix (the bench harness expects it). Default profile:
+    min 1, opt 64, max 64 (the batch-64 throughput engine); a separate batch-1 engine uses
+    min = opt = max = 1 (see `canonical_engines`).
+
     precision:
-      fp32  no precision flags.
+      fp32  no precision flags, plus `--noTF32` by default so the fp32 engine is strict FP32.
       fp16  --fp16.
       int8  --int8 (plus --fp16 so non-INT8 layers fall back to FP16, the usual setup).
             With `calib_cache`, trtexec loads that cache (implicit quantization; the
@@ -243,6 +248,12 @@ def build_trt_command(
     precision = precision.lower()
     if precision not in ("fp32", "fp16", "int8"):
         raise ValueError("precision must be fp32, fp16 or int8")
+    if not str(engine_path).endswith(".engine"):
+        raise ValueError(f"engine path must end with .engine (bench convention), got {engine_path}")
+    if not (1 <= min_batch <= opt_batch <= max_batch):
+        raise ValueError(f"need 1 <= min_batch <= opt_batch <= max_batch, got {min_batch}/{opt_batch}/{max_batch}")
+    if no_tf32 is None:
+        no_tf32 = precision == "fp32"
     shape = f"{input_name}:{{b}}x3x{img_size}x{img_size}"
     args = [
         "trtexec",
@@ -256,6 +267,8 @@ def build_trt_command(
         "--iterations=200",
         "--verbose",
     ]
+    if no_tf32:
+        args.append("--noTF32")
     if precision == "fp16":
         args.append("--fp16")
     elif precision == "int8":
@@ -271,3 +284,33 @@ def build_trt_command(
     if extra_args:
         args += list(extra_args)
     return " ".join(shlex.quote(a) for a in args)
+
+
+# Canonical engine set under results/export_effb0/ (single source of truth; the sbatch scripts and
+# docs use exactly these names, and tests check that they do).
+#   name                     onnx                    precision  profile (min/opt/max)
+ENGINE_SPECS: tuple[tuple[str, str, str, int, int, int], ...] = (
+    ("student_fp32_b64.engine", "student_fp32.onnx", "fp32", 1, 64, 64),
+    ("student_fp32_b1.engine", "student_fp32.onnx", "fp32", 1, 1, 1),
+    ("student_fp16_b64.engine", "student_fp32.onnx", "fp16", 1, 64, 64),
+    ("student_fp16_b1.engine", "student_fp32.onnx", "fp16", 1, 1, 1),
+    ("student_int8_ptq_b64.engine", "student_qdq_ptq.onnx", "int8", 1, 64, 64),
+    ("student_int8_ptq_b1.engine", "student_qdq_ptq.onnx", "int8", 1, 1, 1),
+    ("student_int8_qat_b64.engine", "student_qdq_qat.onnx", "int8", 1, 64, 64),
+    ("student_int8_qat_b1.engine", "student_qdq_qat.onnx", "int8", 1, 1, 1),
+)
+
+
+def canonical_engines(export_dir: str | os.PathLike, img_size: int = 224) -> list[dict]:
+    """The engine set the quant sbatch builds, with the trtexec command for each (nothing is run)."""
+    out = []
+    for name, onnx_name, prec, mn, opt, mx in ENGINE_SPECS:
+        onnx_path, engine_path = Path(export_dir) / onnx_name, Path(export_dir) / name
+        out.append({
+            "engine": str(engine_path), "onnx": str(onnx_path), "precision": prec,
+            "min_batch": mn, "opt_batch": opt, "max_batch": mx,
+            "command": build_trt_command(onnx_path, engine_path, precision=prec, min_batch=mn, opt_batch=opt,
+                                         max_batch=mx, img_size=img_size,
+                                         qdq_in_graph=True if prec == "int8" else None),
+        })
+    return out

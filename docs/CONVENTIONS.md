@@ -42,3 +42,30 @@ workstream's files; if you need an interface change, write it as a note in
 - Slurm: scripts live in `scripts/slurm/`, use account `ece_gy_9143_b-2026fa`, request one GPU, and are
   NOT submitted by any agent. They must `set -euo pipefail` and echo their config.
 - No em dashes in any prose or docstring.
+
+## Contracts added 2026-11-03 (council fix pack)
+
+Single source of truth: `src/semdefect/common/paths.py`.
+
+- Data root: `data.root` is the directory that CONTAINS `data/`; the CSV is `<root>/data/carinthia.csv` and
+  `image_path` values are relative to the root. This matches the real Zenodo 10715190 archive. Real data
+  lives in the git-ignored `data_real/carinthia/`. The legacy `data/` and `data_synthetic/` directories are
+  never written by default code paths. The real CSV is semicolon-delimited; the reader accepts `;` and `,`.
+  Entry points call `common.paths.check_data_root(csv, root)` before any compute.
+- Splits: the tracked file `splits/carinthia_seed42.json` (not under any ignored data directory).
+- Run-name chain: `results/teacher_dinov2_224/best.pt` (key `model`) feeds distill, bench and profile;
+  `results/distill_effb0/best.pt` (key `student_state_dict`) feeds quant and bench; exports go to
+  `results/export_effb0/`. A sweep writes `results/<run>/T<T>_a<alpha>/`.
+- Checkpoints: load only through `common.checkpoint.load_state_strict`, which fails on any missing or
+  unexpected key. When a checkpoint is given, build the model with `pretrained=False`.
+- Metrics: `classification_report` returns `macro_f1_4` (classes 1, 3, 4, 6). Model selection uses val
+  `macro_f1_4`; the accuracy target is judged on test `macro_f1_4` (docs/PLAN.md).
+- Held-out test split: no default code path evaluates the test split. Test evaluation is an explicit
+  opt-in, used once per frozen model for the final evaluation.
+- Provenance: every training, export and benchmark run writes `results/<run>/provenance.json` through
+  `common.provenance.write_provenance` (git commit and dirty state, Slurm job, versions, numerics flags,
+  split and checkpoint sha256).
+- Commits: never commit data, weights, ONNX or engines. Add result files one by one (JSON, CSV, YAML,
+  logs); `git add -f results/<dir>/` would also pull in ignored `*.pt` files.
+- Slurm: run `make slurm-prep` (creates `logs/`) before `sbatch`. Every `#SBATCH --partition` line is an
+  UNVERIFIED placeholder until checked on a Greene login node.

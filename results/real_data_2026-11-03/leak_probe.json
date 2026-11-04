@@ -1,0 +1,405 @@
+{
+  "summary": "right strip after 4 px crop, class 6 vs rest: AUC 0.993 (95% CI 0.987 to 0.997) vs left control 0.986; verdict: class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage. Positive control: positive control detects the uncropped border; the probe is sensitive to a border-sized signal.",
+  "interpretation_rules": [
+    "Edge strips can legitimately differ by class because content differs by class; the left strip is the control because the border artifact is on the right edge only.",
+    "A right-strip AUC clearly above the left-control AUC (paired bootstrap difference CI entirely above 0) indicates a leakage risk.",
+    "A chance-level AUC, or a 95% CI that includes 0.5, is 'no evidence of leakage from this probe', NOT proof of no leakage: a CNN or ViT may exploit signals a linear probe on column statistics cannot.",
+    "If the positive control (uncropped right strip, class 6 vs rest) has AUC below 0.9, the probe is not sensitive enough and its negative results mean little."
+  ],
+  "positive_control": {
+    "strip": "right_uncropped",
+    "task": "c6_vs_rest",
+    "auc": 0.9999053310942079,
+    "ci95": [
+      0.999757102225954,
+      0.9999876518818532
+    ],
+    "threshold": 0.9,
+    "sensitive": true,
+    "statement": "positive control detects the uncropped border; the probe is sensitive to a border-sized signal"
+  },
+  "verdicts": {
+    "right:c6_vs_rest": "class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage",
+    "right:macro_ovr": "class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage",
+    "top:c6_vs_rest": "class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage",
+    "top:macro_ovr": "class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage",
+    "bottom:c6_vs_rest": "LEAKAGE RISK: AUC clearly above the control (paired difference CI above 0)",
+    "bottom:macro_ovr": "class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage",
+    "right_block4:c6_vs_rest": "class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage",
+    "right_block4:macro_ovr": "class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage",
+    "right_uncropped:c6_vs_rest": "LEAKAGE RISK: AUC clearly above the control (paired difference CI above 0)",
+    "right_uncropped:macro_ovr": "class signal present but not above the control (paired difference CI includes or is below 0); consistent with content differences; no evidence of border-specific leakage from this probe, not proof of no leakage"
+  },
+  "strips": {
+    "right": {
+      "description": "rightmost 16 columns of the cropped image (per-column mean, std)",
+      "n_features": 32,
+      "c6_vs_rest": {
+        "auc": 0.9927331324706115,
+        "ci95": [
+          0.9870097797095723,
+          0.9969638035496724
+        ],
+        "n_pos": 159,
+        "n_neg": 3056,
+        "ci_includes_0.5": false
+      },
+      "macro_ovr": {
+        "auc": 0.8943251609935343,
+        "ci95": [
+          0.8688242480008788,
+          0.9164716688948288
+        ],
+        "classes": [
+          "c1",
+          "c3",
+          "c4",
+          "c6_no_defect"
+        ],
+        "per_class_auc": {
+          "c1": 0.8489057239057239,
+          "c3": 0.9066953073481656,
+          "c4": 0.8282798633021324,
+          "c6_no_defect": 0.9934197494181152
+        },
+        "ci_includes_0.5": false
+      }
+    },
+    "left": {
+      "description": "leftmost 16 columns (control; per-column mean, std)",
+      "n_features": 32,
+      "c6_vs_rest": {
+        "auc": 0.9860445684744311,
+        "ci95": [
+          0.9710409875201685,
+          0.9967315045770357
+        ],
+        "n_pos": 159,
+        "n_neg": 3056,
+        "ci_includes_0.5": false
+      },
+      "macro_ovr": {
+        "auc": 0.9206442729073311,
+        "ci95": [
+          0.902500759468305,
+          0.934936259081824
+        ],
+        "classes": [
+          "c1",
+          "c3",
+          "c4",
+          "c6_no_defect"
+        ],
+        "per_class_auc": {
+          "c1": 0.9061285936285937,
+          "c3": 0.9354162704429233,
+          "c4": 0.8532662525499662,
+          "c6_no_defect": 0.987765975007841
+        },
+        "ci_includes_0.5": false
+      }
+    },
+    "top": {
+      "description": "first 16 rows of the cropped image (per-row mean, std)",
+      "n_features": 32,
+      "c6_vs_rest": {
+        "auc": 0.9916547301524581,
+        "ci95": [
+          0.976873260973361,
+          0.9996811098488589
+        ],
+        "n_pos": 159,
+        "n_neg": 3056,
+        "ci_includes_0.5": false
+      },
+      "macro_ovr": {
+        "auc": 0.9023320798180757,
+        "ci95": [
+          0.8745713739017089,
+          0.926085712302573
+        ],
+        "classes": [
+          "c1",
+          "c3",
+          "c4",
+          "c6_no_defect"
+        ],
+        "per_class_auc": {
+          "c1": 0.8477159414659414,
+          "c3": 0.9257113808493733,
+          "c4": 0.8474726637061915,
+          "c6_no_defect": 0.9884283332507965
+        },
+        "ci_includes_0.5": false
+      }
+    },
+    "bottom": {
+      "description": "last 16 rows of the cropped image (per-row mean, std)",
+      "n_features": 32,
+      "c6_vs_rest": {
+        "auc": 0.9996007441799203,
+        "ci95": [
+          0.9991212255918864,
+          0.9999362013895748
+        ],
+        "n_pos": 159,
+        "n_neg": 3056,
+        "ci_includes_0.5": false
+      },
+      "macro_ovr": {
+        "auc": 0.9283596912378653,
+        "ci95": [
+          0.9115977333411313,
+          0.9418860387829368
+        ],
+        "classes": [
+          "c1",
+          "c3",
+          "c4",
+          "c6_no_defect"
+        ],
+        "per_class_auc": {
+          "c1": 0.894004144004144,
+          "c3": 0.9406721969132763,
+          "c4": 0.8790430493332372,
+          "c6_no_defect": 0.999719374700804
+        },
+        "ci_includes_0.5": false
+      }
+    },
+    "right_block4": {
+      "description": "rightmost 4 columns of the cropped image, the JPEG 8x8 block shared with the border",
+      "n_features": 8,
+      "c6_vs_rest": {
+        "auc": 0.9901235635022556,
+        "ci95": [
+          0.9816357243406104,
+          0.9957605823372517
+        ],
+        "n_pos": 159,
+        "n_neg": 3056,
+        "ci_includes_0.5": false
+      },
+      "macro_ovr": {
+        "auc": 0.8980429185898395,
+        "ci95": [
+          0.87501626146481,
+          0.9180783127871339
+        ],
+        "classes": [
+          "c1",
+          "c3",
+          "c4",
+          "c6_no_defect"
+        ],
+        "per_class_auc": {
+          "c1": 0.8817663817663818,
+          "c3": 0.9036060952394495,
+          "c4": 0.8187752946809836,
+          "c6_no_defect": 0.9880239026725433
+        },
+        "ci_includes_0.5": false
+      }
+    },
+    "left_block4": {
+      "description": "leftmost 4 columns (control for right_block4)",
+      "n_features": 8,
+      "c6_vs_rest": {
+        "auc": 0.9790781718199479,
+        "ci95": [
+          0.9638211971912147,
+          0.9913070791761336
+        ],
+        "n_pos": 159,
+        "n_neg": 3056,
+        "ci_includes_0.5": false
+      },
+      "macro_ovr": {
+        "auc": 0.9176703817319103,
+        "ci95": [
+          0.9036435676077043,
+          0.9305525928476813
+        ],
+        "classes": [
+          "c1",
+          "c3",
+          "c4",
+          "c6_no_defect"
+        ],
+        "per_class_auc": {
+          "c1": 0.9178321678321678,
+          "c3": 0.9366453787128757,
+          "c4": 0.8336749686788715,
+          "c6_no_defect": 0.9825290117037258
+        },
+        "ci_includes_0.5": false
+      }
+    },
+    "right_uncropped": {
+      "description": "rightmost 16 columns of the UNCROPPED image (positive control, border visible)",
+      "n_features": 32,
+      "c6_vs_rest": {
+        "auc": 0.9999053310942079,
+        "ci95": [
+          0.999757102225954,
+          0.9999876518818532
+        ],
+        "n_pos": 159,
+        "n_neg": 3056,
+        "ci_includes_0.5": false
+      },
+      "macro_ovr": {
+        "auc": 0.9110690801955655,
+        "ci95": [
+          0.8885603828965506,
+          0.929308177604468
+        ],
+        "classes": [
+          "c1",
+          "c3",
+          "c4",
+          "c6_no_defect"
+        ],
+        "per_class_auc": {
+          "c1": 0.8991032116032116,
+          "c3": 0.9101240128474253,
+          "c4": 0.835121316077742,
+          "c6_no_defect": 0.9999277802538834
+        },
+        "ci_includes_0.5": false
+      }
+    }
+  },
+  "comparisons": {
+    "right": {
+      "control": "left",
+      "c6_vs_rest": {
+        "auc_minus_control": 0.006688563996180341,
+        "ci95": [
+          -0.005013130165629409,
+          0.02154504799301918
+        ]
+      },
+      "macro_ovr": {
+        "auc_minus_control": -0.026319111913796767,
+        "ci95": [
+          -0.048142015131797125,
+          -0.005056459399397594
+        ]
+      }
+    },
+    "top": {
+      "control": "left",
+      "c6_vs_rest": {
+        "auc_minus_control": 0.00561016167802697,
+        "ci95": [
+          -0.01174223714972506,
+          0.021197499917679184
+        ]
+      },
+      "macro_ovr": {
+        "auc_minus_control": -0.018312193089255357,
+        "ci95": [
+          -0.04599348966253659,
+          0.006463038444203808
+        ]
+      }
+    },
+    "bottom": {
+      "control": "left",
+      "c6_vs_rest": {
+        "auc_minus_control": 0.01355617570548917,
+        "ci95": [
+          0.0031131663867760063,
+          0.028236390315782525
+        ]
+      },
+      "macro_ovr": {
+        "auc_minus_control": 0.0077154183305342405,
+        "ci95": [
+          -0.01111152434616236,
+          0.02779196481465953
+        ]
+      }
+    },
+    "right_block4": {
+      "control": "left_block4",
+      "c6_vs_rest": {
+        "auc_minus_control": 0.01104539168230767,
+        "ci95": [
+          -0.0031614269485330995,
+          0.0268884903190754
+        ]
+      },
+      "macro_ovr": {
+        "auc_minus_control": -0.019627463142070756,
+        "ci95": [
+          -0.04145756515391472,
+          0.0032916886343862294
+        ]
+      }
+    },
+    "right_uncropped": {
+      "control": "left",
+      "c6_vs_rest": {
+        "auc_minus_control": 0.013860762619776756,
+        "ci95": [
+          0.0031459403503572487,
+          0.028842785817774733
+        ]
+      },
+      "macro_ovr": {
+        "auc_minus_control": -0.009575192711765546,
+        "ci95": [
+          -0.027669781267072986,
+          0.007196363948269277
+        ]
+      }
+    }
+  },
+  "data": {
+    "root": "data_real/carinthia",
+    "csv": "data_real/carinthia/data/carinthia.csv",
+    "split_file": "splits/carinthia_seed42.json",
+    "splits_used": [
+      "train"
+    ],
+    "test_split_read": false,
+    "n_images": 3215,
+    "max_per_class": 0,
+    "class_counts_before_subsample": {
+      "c1": 39,
+      "c2": 6,
+      "c3": 2806,
+      "c4": 203,
+      "c5": 2,
+      "c6_no_defect": 159
+    },
+    "class_counts": {
+      "c1": 39,
+      "c2": 6,
+      "c3": 2806,
+      "c4": 203,
+      "c5": 2,
+      "c6_no_defect": 159
+    },
+    "image_sizes": {
+      "480x480": 3215
+    }
+  },
+  "params": {
+    "strip": 16,
+    "crop_right_px": 4,
+    "folds": 5,
+    "bootstrap": 1000,
+    "bootstrap_kind": "class-stratified percentile, paired across strips",
+    "seed": 42,
+    "min_class_images_for_macro": 20,
+    "model": "StandardScaler + LogisticRegression(class_weight=balanced, max_iter=2000)",
+    "positive_control_min_auc": 0.9
+  },
+  "runtime_s": {
+    "load": 4.8,
+    "total": 25.8
+  }
+}

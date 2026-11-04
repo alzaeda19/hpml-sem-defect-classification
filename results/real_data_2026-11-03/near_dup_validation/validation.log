@@ -1,0 +1,95 @@
+### ndcheck.py (from repo root: OMP_NUM_THREADS=1 python3 results/real_data_2026-11-03/near_dup_validation/ndcheck.py <scratch_dir>; argv[1] receives .npy and montage outputs)
+load 9.22220516204834
+dhash8_d0 n 150 MAD pct[5,50,95] [2.92 3.58 4.59] r pct[5,50,95,max] [0.618 0.79  0.864 0.945]
+dhash8_d1 n 150 MAD pct[5,50,95] [3.09 3.67 4.85] r pct[5,50,95,max] [0.643 0.771 0.853 0.959]
+dhash8_d2 n 150 MAD pct[5,50,95] [3.01 3.83 5.21] r pct[5,50,95,max] [0.615 0.758 0.856 0.902]
+random_c3 n 150 MAD pct[5,50,95] [3.77 5.58 9.85] r pct[5,50,95,max] [-0.298  0.46   0.761  0.84 ]
+random_any n 150 MAD pct[5,50,95] [ 3.7   6.19 12.72] r pct[5,50,95,max] [-0.471  0.36   0.714  0.888]
+corr 0.6212670803070068
+per-image max r64 pct[50,90,99,99.9,100] [0.926 0.954 0.992 0.997 0.997]
+all-pairs r64 pct[50,99,99.9,99.99,100] [0.433 0.877 0.976 0.987 0.997]
+pairs r64 >= 0.9 52133
+pairs r64 >= 0.95 15519
+pairs r64 >= 0.98 8959
+pairs r64 >= 0.99 376
+### ndcheck2.py (from repo root: OMP_NUM_THREADS=1 python3 results/real_data_2026-11-03/near_dup_validation/ndcheck2.py <scratch_dir>; argv[1] receives .npy and montage outputs)
+hp128 all-pairs pct[50,99,99.9,99.99,100] [0.002 0.366 0.504 0.604 0.84 ]
+hp128 per-image max pct[50,90,99,100] [0.494 0.624 0.7   0.84 ]
+hist all pairs (bin lo:count) {np.float64(-0.2): 119708, np.float64(-0.15): 436996, np.float64(-0.1): 1265228, np.float64(-0.05): 3242494, np.float64(-0.0): 2644777, np.float64(0.05): 1086887, np.float64(0.1): 674970, np.float64(0.15): 417238, np.float64(0.2): 251677, np.float64(0.25): 147411, np.float64(0.3): 86263, np.float64(0.35): 55804, np.float64(0.4): 40090, np.float64(0.45): 16776, np.float64(0.5): 7277, np.float64(0.55): 2973, np.float64(0.6): 944, np.float64(0.65): 214, np.float64(0.7): 25, np.float64(0.75): 1, np.float64(0.8): 1}
+hp128 over dhash8<=2 pairs pct[50,90,99,100] [0.185 0.378 0.517 0.734] n>=0.5 1923
+all pairs hp128 >= 0.3 210368
+all pairs hp128 >= 0.4 68301
+all pairs hp128 >= 0.5 11435
+all pairs hp128 >= 0.6 1185
+all pairs hp128 >= 0.7 27
+all pairs hp128 >= 0.8 1
+all pairs hp128 >= 0.9 0
+0.84 6830f9ceb59a485681c6f5392493edc9.jpg 4 b76d11f40521489ca4d2bf47804d81d1.jpg 4
+0.751 6ed05113a1084c59855b187ebe621e1d.jpg 3 c7703581a3634beb996236ce5e8f95a5.jpg 3
+0.734 d558aa664ff3410db9dcaf2b0d98d129.jpg 3 d7a622d1c132483b94d317d6eaa94bf2.jpg 3
+0.732 0842d140f6cd47b58b8e720c53f09cd0.jpg 3 919fe07befd4455fa39d481befc7191f.jpg 3
+0.729 06e85c68289241cb98b554c12dfc69b9.jpg 3 14fdc39a1cbf4fc4ab46b9502262fe00.jpg 3
+0.728 811423b6e991404dbed43371b0d67163.jpg 3 bf1ddb42eb1a4144b352bec66e549d90.jpg 3
+0.723 00990a9676434e83800749dd727d14ef.jpg 3 14f6f1fa179d47f49dfde475ec72c317.jpg 3
+0.72 06e85c68289241cb98b554c12dfc69b9.jpg 3 e3c8abd941744841aa95cf63b41bc25e.jpg 3
+0.718 7b52f2b8317b4bd7bc24ab290ddb4941.jpg 3 93f5cc460c3a4fd6b3245f923dc4b5ff.jpg 3
+0.718 0842d140f6cd47b58b8e720c53f09cd0.jpg 3 8319924e9f604a7f88459ee3ca1a97c9.jpg 3
+0.718 4e0c40ae83b142f0acacdfb56b447ed8.jpg 3 5e32c03551be4395b8c50c32c0ddc214.jpg 3
+0.718 0c1e58b33b0a41de9addb19c23c5dc59.jpg 3 4d4cbd1bc2014b7a8927db1514127e87.jpg 3
+### ndcheck3.py (from repo root: OMP_NUM_THREADS=1 python3 results/real_data_2026-11-03/near_dup_validation/ndcheck3.py <scratch_dir>; argv[1] receives .npy and montage outputs)
+t 14.363174676895142
+bg all-pairs pct[50,99,99.9,99.99,100] [0.002 0.028 0.461 0.5   0.71 ]
+{-0.3: 21, -0.25: 78, -0.2: 224, -0.15: 589, -0.1: 4318, -0.05: 4542640, -0.0: 5940664, 0.05: 14470, 0.1: 4368, 0.15: 2064, 0.2: 1283, 0.25: 1001, 0.3: 823, 0.35: 876, 0.4: 7065, 0.45: 14745, 0.5: 1092, 0.55: 7, 0.6: 1, 0.7: 1}
+pairs >= 0.1 33326
+pairs >= 0.15 28958
+pairs >= 0.2 26894
+pairs >= 0.3 24610
+pairs >= 0.4 22911
+pairs >= 0.5 1101
+pairs >= 0.6 2
+pairs >= 0.7 1
+pairs >= 0.8 0
+first hp pair bg r 0.60399884
+bg over dhash8 pairs pct[50,99,100] [0.003 0.036 0.521]
+0.71 94e2bf1b 4 eb91a971 4
+0.604 6830f9ce 4 b76d11f4 4
+0.592 c5f37a9c 4 eb91a971 4
+0.586 48c1abd8 6 d2ce130e 6
+0.574 94e2bf1b 4 c5f37a9c 4
+0.571 c070b688 4 dafedca4 3
+0.555 cd030e62 4 e4ee05e6 4
+0.555 e4ee05e6 4 eb91a971 4
+0.554 37aef6ef 4 c070b688 4
+0.544 37aef6ef 4 dafedca4 3
+0.541 883faed2 4 c070b688 4
+0.538 30b275ef 6 c25cbea3 6
+0.538 883faed2 4 dafedca4 3
+0.538 7942dbe1 6 d2ce130e 6
+0.537 30b275ef 6 b858554d 6
+0.535 1e595669 4 c070b688 4
+0.534 30b275ef 6 685809c6 6
+0.533 879bb6e9 4 c070b688 4
+0.533 30b275ef 6 7aefe948 6
+0.532 48c1abd8 6 7942dbe1 6
+0.532 30b275ef 6 6099031a 6
+0.531 b858554d 6 bc73032d 6
+0.531 7aefe948 6 c872b0d0 6
+0.53 17d8458a 6 7aefe948 6
+0.53 30b275ef 6 dd6a26d5 6
+montage row 0 0.71
+montage row 1 0.571
+montage row 2 0.532
+montage row 3 0.3
+montage row 4 0.2
+montage row 5 0.15
+### ndcheck4.py (from repo root: OMP_NUM_THREADS=1 python3 results/real_data_2026-11-03/near_dup_validation/ndcheck4.py <scratch_dir>; argv[1] receives .npy and montage outputs)
+denoised full-res r over top400 hp pairs pct[0,50,90,99,100] [0.132 0.898 0.943 0.959 0.983]
+sorted top 15 r: [0.983, 0.97, 0.963, 0.961, 0.959, 0.957, 0.955, 0.955, 0.955, 0.955, 0.953, 0.953, 0.952, 0.952, 0.951]
+gaps between consecutive top 15: [0.014 0.006 0.002 0.002 0.002 0.002 0.    0.    0.    0.002 0.    0.001
+ 0.    0.001]
+0.983 3.19 6830f9ceb59a485681c6f5392493edc9.jpg 4 b76d11f40521489ca4d2bf47804d81d1.jpg 4
+0.97 2.73 50dc00edc234406fa3116b9e5ed8a835.jpg 3 80d42ccc99924175830bcba8b65a8388.jpg 3
+0.963 2.38 3b9fc8287d5d419d9a178d1ef4a27ec5.jpg 3 a4fb8338be384c0281fbe8cd1e411e2c.jpg 3
+0.961 2.79 1a9b7e540b3944509c91efedaa1c007d.jpg 3 b2949dcd07d44f9a94cf4405b5d2902d.jpg 3
+0.959 2.73 c123d6f3cdde47f5b61b1d0ba7808bce.jpg 3 f510471132224860af599e249e6d4f2c.jpg 3
+0.957 2.91 079507b4b51b428180afba3051cf6f6e.jpg 3 f79fb66de5bf400f81ae8f25bccdc8b8.jpg 3

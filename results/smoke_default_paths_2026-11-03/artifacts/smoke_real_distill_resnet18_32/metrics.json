@@ -1,0 +1,190 @@
+{
+  "run_name": "smoke_real_distill_resnet18_32",
+  "student": "resnet18",
+  "teacher": "resnet18",
+  "teacher_source": "timm",
+  "teacher_untrained": false,
+  "teacher_checkpoint": {
+    "path": "results/smoke_real_teacher_resnet18_64/best.pt",
+    "sha256": "94e4221661e47adf8759d3653eabfb1e296b9bdda99c48b0f6a4a8539b1ac044",
+    "key": "model"
+  },
+  "temperature": 4.0,
+  "alpha": 0.7,
+  "beta": 0.0,
+  "img_size": 32,
+  "epochs": 1,
+  "best_epoch": 1,
+  "best_epoch_is_last": true,
+  "selection_metric": "val_macro_f1_4",
+  "selection_tie_break": "val_loss",
+  "top_level_split": "val",
+  "macro_f1_4": 0.6113471215172981,
+  "macro_f1": 0.4075647476781987,
+  "accuracy": 0.934593023255814,
+  "weighted_f1": 0.9220901870561207,
+  "val_loss": 0.4721937688977219,
+  "per_class": {
+    "c1": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 8
+    },
+    "c2": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1
+    },
+    "c3": {
+      "precision": 0.9371069182389937,
+      "recall": 0.9916805324459235,
+      "f1": 0.9636216653193209,
+      "support": 601
+    },
+    "c4": {
+      "precision": 1.0,
+      "recall": 0.37209302325581395,
+      "f1": 0.5423728813559322,
+      "support": 43
+    },
+    "c5": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1
+    },
+    "c6_no_defect": {
+      "precision": 0.96875,
+      "recall": 0.9117647058823529,
+      "f1": 0.9393939393939394,
+      "support": 34
+    }
+  },
+  "confusion": [
+    [
+      0,
+      0,
+      8,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      4,
+      0,
+      596,
+      0,
+      0,
+      1
+    ],
+    [
+      0,
+      0,
+      27,
+      16,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      3,
+      0,
+      0,
+      31
+    ]
+  ],
+  "teacher_macro_f1_4": 0.368292675830123,
+  "teacher_macro_f1": 0.24552845055341532,
+  "teacher_accuracy": 0.811046511627907,
+  "teacher_per_class": {
+    "c1": {
+      "precision": 0.06060606060606061,
+      "recall": 0.75,
+      "f1": 0.11214953271028039,
+      "support": 8
+    },
+    "c2": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1
+    },
+    "c3": {
+      "precision": 0.9523809523809523,
+      "recall": 0.8985024958402662,
+      "f1": 0.9246575342465753,
+      "support": 601
+    },
+    "c4": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 43
+    },
+    "c5": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1
+    },
+    "c6_no_defect": {
+      "precision": 0.5714285714285714,
+      "recall": 0.35294117647058826,
+      "f1": 0.43636363636363634,
+      "support": 34
+    }
+  },
+  "macro_f1_drop_points": -24.305444568717512,
+  "macro_f1_drop_split": "val",
+  "macro_f1_drop_metric": "macro_f1_4",
+  "macro_f1_6_drop_points": -16.20362971247834,
+  "student_params": 11179590,
+  "teacher_params": 11179590,
+  "student_macs": null,
+  "cache_teacher_logits": false,
+  "device": "cpu",
+  "train_time_s": 76.64370203018188,
+  "test_evaluated": false,
+  "history": [
+    {
+      "epoch": 1,
+      "train_loss": 0.31983032236941417,
+      "train_kl": 0.20048276182097285,
+      "train_ce": 0.5983079464281377,
+      "train_aux_kl": 0.0,
+      "val_loss": 0.4721937688977219,
+      "val_macro_f1_4": 0.6113471215172981,
+      "val_macro_f1": 0.4075647476781987,
+      "val_accuracy": 0.934593023255814,
+      "val_per_class_f1": {
+        "c1": 0.0,
+        "c2": 0.0,
+        "c3": 0.9636216653193209,
+        "c4": 0.5423728813559322,
+        "c5": 0.0,
+        "c6_no_defect": 0.9393939393939394
+      },
+      "lr": 1e-05,
+      "elapsed_s": 76.60364580154419
+    }
+  ]
+}
