@@ -10,6 +10,10 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+# Four well-populated Carinthia classes (labels 1, 3, 4, 6 -> indices 0, 2, 3, 5). Classes 2 and 5 hold
+# 8 and 4 images, so the accuracy target is judged on the four-class macro-F1 (docs/PLAN.md, decided).
+FOUR_CLASS_IDX = (0, 2, 3, 5)
+
 
 @dataclass
 class ClassificationReport:
@@ -22,6 +26,7 @@ class ClassificationReport:
     accuracy: float
     macro_f1: float
     weighted_f1: float
+    macro_f1_4: float = float("nan")
     class_names: list[str] = field(default_factory=list)
 
     def as_dict(self) -> dict:
@@ -29,6 +34,7 @@ class ClassificationReport:
         return {
             "accuracy": float(self.accuracy),
             "macro_f1": float(self.macro_f1),
+            "macro_f1_4": float(self.macro_f1_4),
             "weighted_f1": float(self.weighted_f1),
             "per_class": {
                 n: {
@@ -74,6 +80,9 @@ def classification_report(y_true, y_pred, num_classes: int, class_names: list[st
     # (sklearn includes all labels in `labels`; classes with zero support and zero predictions get F1=0).
     macro_f1 = float(f1.mean()) if num_classes else 0.0
     weighted_f1 = float((f1 * support).sum() / support.sum()) if support.sum() else 0.0
+    # Four-class macro-F1 over FOUR_CLASS_IDX, computed from the full six-class confusion matrix (a
+    # prediction of class 2 or 5 still counts as an error for the four classes). NaN if num_classes != 6.
+    macro_f1_4 = float(np.mean(f1[list(FOUR_CLASS_IDX)])) if num_classes == 6 else float("nan")
     return ClassificationReport(
         num_classes=num_classes,
         confusion=cm,
@@ -84,6 +93,7 @@ def classification_report(y_true, y_pred, num_classes: int, class_names: list[st
         accuracy=accuracy,
         macro_f1=macro_f1,
         weighted_f1=weighted_f1,
+        macro_f1_4=macro_f1_4,
         class_names=list(class_names or []),
     )
 

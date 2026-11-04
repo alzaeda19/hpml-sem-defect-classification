@@ -13,3 +13,5 @@ results/*/
 wandb/
 .DS_Store
 /data_synthetic/
+/data_real/
+logs/
