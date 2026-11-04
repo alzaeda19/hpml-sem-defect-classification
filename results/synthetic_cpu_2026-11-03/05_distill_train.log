@@ -1,0 +1,60 @@
+2026-11-03 20:23:05,126 INFO __main__: config:
+run_name: distill_synth_effb0_64
+results_dir: results
+seed: 42
+epochs: 4
+batch_size: 8
+lr: 0.001
+weight_decay: 0.05
+warmup_epochs: 0
+min_lr_ratio: 0.01
+temperature: 4.0
+alpha: 0.7
+beta: 0.0
+class_weights: balanced
+cache_teacher_logits: false
+num_workers: 0
+device: auto
+amp: false
+img_size: 64
+grad_clip: 1.0
+log_every: 20
+student:
+  name: efficientnet_b0
+  pretrained: false
+teacher:
+  name: resnet18
+  source: timm
+  pretrained: false
+data:
+  csv_path: data/carinthia.csv
+  root: .
+  split_file: data/splits_seed42.json
+sweep:
+  temperature:
+  - 2.0
+  - 4.0
+  alpha:
+  - 0.7
+
+2026-11-03 20:23:06,650 INFO semdefect.distill.student: student resnet18 (resnet18): 11.18M params
+2026-11-03 20:23:06,769 INFO semdefect.distill.student: student efficientnet_b0 (efficientnet_b0): 4.02M params
+2026-11-03 20:23:06,772 INFO __main__: distill run distill_synth_effb0_64 -> results/distill_synth_effb0_64 (device=cpu)
+2026-11-03 20:23:07,352 INFO __main__: teacher val macro-F1 0.6345
+2026-11-03 20:23:13,336 INFO __main__: epoch 0 step 20 loss 5.3740 (kl 6.9205 ce 1.7657 aux 0.0000) lr 9.77e-04
+2026-11-03 20:23:18,395 INFO __main__: epoch 0 step 40 loss 10.2538 (kl 12.0530 ce 6.0556 aux 0.0000) lr 9.09e-04
+2026-11-03 20:23:21,598 INFO __main__: epoch 0 val macro-F1 0.1005 acc 0.4318 per-class {'c1': 0.0, 'c2': 0.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0, 'c6_no_defect': 0.603}
+2026-11-03 20:23:23,894 INFO __main__: epoch 1 step 60 loss 6.3252 (kl 7.7138 ce 3.0852 aux 0.0000) lr 8.03e-04
+2026-11-03 20:23:28,952 INFO __main__: epoch 1 step 80 loss 7.5357 (kl 8.1832 ce 6.0248 aux 0.0000) lr 6.70e-04
+2026-11-03 20:23:34,128 INFO __main__: epoch 1 step 100 loss 1.7549 (kl 2.2541 ce 0.5902 aux 0.0000) lr 5.20e-04
+2026-11-03 20:23:35,061 INFO __main__: epoch 1 val macro-F1 0.5038 acc 0.7841 per-class {'c1': 0.743, 'c2': 0.0, 'c3': 0.64, 'c4': 0.69, 'c5': 0.0, 'c6_no_defect': 0.95}
+2026-11-03 20:23:39,549 INFO __main__: epoch 2 step 120 loss 0.9366 (kl 1.1855 ce 0.3558 aux 0.0000) lr 3.70e-04
+2026-11-03 20:23:44,689 INFO __main__: epoch 2 step 140 loss 0.4564 (kl 0.6361 ce 0.0373 aux 0.0000) lr 2.32e-04
+2026-11-03 20:23:48,441 INFO __main__: epoch 2 val macro-F1 0.3972 acc 0.6818 per-class {'c1': 0.24, 'c2': 0.0, 'c3': 0.643, 'c4': 0.606, 'c5': 0.0, 'c6_no_defect': 0.894}
+2026-11-03 20:23:50,221 INFO __main__: epoch 3 step 160 loss 0.8871 (kl 0.9534 ce 0.7322 aux 0.0000) lr 1.19e-04
+2026-11-03 20:23:55,329 INFO __main__: epoch 3 step 180 loss 1.6322 (kl 1.6420 ce 1.6093 aux 0.0000) lr 4.34e-05
+2026-11-03 20:24:00,478 INFO __main__: epoch 3 step 200 loss 1.7904 (kl 1.7170 ce 1.9617 aux 0.0000) lr 1.09e-05
+2026-11-03 20:24:01,871 INFO __main__: epoch 3 val macro-F1 0.4472 acc 0.7045 per-class {'c1': 0.308, 'c2': 0.0, 'c3': 0.692, 'c4': 0.733, 'c5': 0.0, 'c6_no_defect': 0.95}
+2026-11-03 20:24:01,873 INFO semdefect.distill.student: MAC estimate skipped: neither fvcore nor thop is installed
+2026-11-03 20:24:01,875 INFO __main__: best epoch 1 student macro-F1 0.5038 vs teacher 0.6345 (drop 13.08 points)
+wall=58s

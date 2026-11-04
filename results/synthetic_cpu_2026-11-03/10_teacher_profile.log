@@ -1,0 +1,12 @@
+  "latency_ms_mean": 148.6261330500156,
+  "latency_ms_per_image_p50": 4.63743693750196,
+  "images_per_sec": 215.30533926514374,
+  "peak_memory_mb": 0.0,
+  "peak_memory_note": "CPU run: torch has no allocator peak counter for CPU, reported as 0",
+  "num_params": 11179590,
+  "kernel_table_path": null,
+  "torch_version": "2.14.1+cpu"
+}
+
+To capture a Nsight Systems timeline on Greene, run (not executed here):
+  nsys profile --trace=cuda,nvtx,osrt --sample=none --cpuctxsw=none --force-overwrite=true -o results/profile_synth_teacher_resnet18_cpu/nsys_teacher python -m semdefect.teacher.profile --model resnet18 --checkpoint results/teacher_synth_resnet18_64/best.pt --img-size 64 --batch-size 32 --steps 20 --warmup 5 --device cpu --out results/profile_synth_teacher_resnet18_cpu

@@ -369,7 +369,10 @@ def load_model(model_name: str, ckpt: Optional[str], num_classes: int = 6, kind:
         if isinstance(obj, torch.nn.Module):
             return obj
         sd = obj
-        for key in ("state_dict", "model", "model_state_dict"):
+        # "student_state_dict" is what semdefect.distill.train writes; "model" is what
+        # semdefect.teacher.train writes. Missing "student_state_dict" here made the student
+        # benches run on random weights (found by the 2026-11-03 synthetic CPU smoke run).
+        for key in ("state_dict", "model", "model_state_dict", "student_state_dict", "teacher_state_dict"):
             if isinstance(obj, dict) and key in obj and isinstance(obj[key], dict):
                 sd = obj[key]
                 break

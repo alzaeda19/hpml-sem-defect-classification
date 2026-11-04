@@ -1,0 +1,39 @@
+config: {
+  "run_name": "teacher_synth_resnet18_64",
+  "seed": 42,
+  "results_dir": "results",
+  "model": {
+    "name": "resnet18",
+    "num_classes": 6,
+    "pretrained": false,
+    "img_size": 64,
+    "drop_path": 0.0,
+    "grad_checkpointing": false
+  },
+  "data": {
+    "csv_path": "data/carinthia.csv",
+    "root": ".",
+    "split_file": "data/splits_seed42.json",
+    "num_workers": 0
+  },
+  "train": {
+    "epochs": 4,
+    "batch_size": 8,
+    "lr_head": 0.001,
+    "lr_backbone": 0.001,
+    "weight_decay": 0.0,
+    "warmup_epochs": 0,
+    "min_lr_ratio": 0.1,
+    "label_smoothing": 0.0,
+    "class_balanced": true,
+    "grad_clip": 1.0,
+    "amp": false,
+    "log_every": 0
+  }
+}
+[epoch 1/4] train_loss=1.3311 val_macro_f1=0.3956 val_acc=0.7386 per_class_f1={'c1': 0.7742, 'c2': 0.0, 'c3': 0.0, 'c4': 0.625, 'c5': 0.0, 'c6_no_defect': 0.9744} (18.27s)
+[epoch 2/4] train_loss=0.8407 val_macro_f1=0.5168 val_acc=0.8409 per_class_f1={'c1': 0.9143, 'c2': 0.0, 'c3': 0.4545, 'c4': 0.7317, 'c5': 0.0, 'c6_no_defect': 1.0} (13.94s)
+[epoch 3/4] train_loss=0.6472 val_macro_f1=0.6255 val_acc=0.9432 per_class_f1={'c1': 0.9231, 'c2': 0.0, 'c3': 0.8966, 'c4': 0.9333, 'c5': 0.0, 'c6_no_defect': 1.0} (12.98s)
+[epoch 4/4] train_loss=0.5056 val_macro_f1=0.6345 val_acc=0.9545 per_class_f1={'c1': 0.973, 'c2': 0.0, 'c3': 0.9375, 'c4': 0.8966, 'c5': 0.0, 'c6_no_defect': 1.0} (13.12s)
+best val macro_f1=0.6345 at epoch 4; wrote results/teacher_synth_resnet18_64/metrics.json
+wall=63s

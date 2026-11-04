@@ -1,0 +1,8 @@
+{
+  "n_images": 64,
+  "max_abs_logit_diff": 1189.01171875,
+  "mean_abs_logit_diff": 60.122948010762535,
+  "top1_agreement": 1.0,
+  "passed": false,
+  "atol": 0.001
+}

@@ -1,0 +1,4 @@
+backend,provider,precision,batch_size,img_size,warmup,iters,latency_p50_ms,latency_p90_ms,latency_p99_ms,images_per_sec,peak_mem_mb,model_size_mb,device,notes
+compile,cpu/inductor:default,fp32,1,64,5,30,7.1388,7.7502,8.5531,140.0792,0.0000,15.5758,cpu,"SYNTHETIC student, CPU, torch.compile; cpu: peak_mem_mb not measured (0); compile_time_s=3.58"
+compile,cpu/inductor:default,fp32,8,64,5,30,29.7764,30.7178,32.2178,268.6692,0.0000,15.5758,cpu,"SYNTHETIC student, CPU, torch.compile; cpu: peak_mem_mb not measured (0); compile_time_s=3.58; compile_time_s=2.25"
+compile,cpu/inductor:default,fp32,32,64,5,30,80.8682,82.4266,89.2994,395.7054,0.0000,15.5758,cpu,"SYNTHETIC student, CPU, torch.compile; cpu: peak_mem_mb not measured (0); compile_time_s=3.58; compile_time_s=2.25; compile_time_s=2.05"

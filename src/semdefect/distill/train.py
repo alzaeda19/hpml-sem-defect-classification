@@ -464,20 +464,16 @@ def _build_teacher_from_cfg(cfg: dict, ckpt_path: str | None, device: torch.devi
 
 def _build_datasets_from_cfg(cfg: dict):
     """Build train/val datasets. Imports workstream 1 lazily."""
-    from semdefect.data import CarinthiaDataset  # workstream 1
+    from semdefect.data import CarinthiaDataset, build_transforms  # workstream 1
 
-    try:
-        from torchvision.transforms import v2 as tv
-    except ImportError:  # pragma: no cover
-        import torchvision.transforms as tv
     size = int(cfg["img_size"])
-    # The dataset yields float32 [C,H,W] tensors; these transforms operate on tensors.
-    train_tf = tv.Compose([
-        tv.Resize((size, size), antialias=True),
-        tv.RandomHorizontalFlip(),
-        tv.RandomVerticalFlip(),
-    ])
-    val_tf = tv.Resize((size, size), antialias=True)
+    # The dataset hands the transform a PIL image (border-cropped, 3-channel), so use the
+    # data module's pipeline (Resize, flips, ToTensor, ImageNet Normalize). The earlier
+    # tensor-only v2 pipeline here failed on the first batch; found by the 2026-11-03
+    # synthetic CPU smoke run. Using the same pipeline as the teacher also keeps the
+    # teacher's logits consistent with what it was trained on.
+    train_tf = build_transforms(size, train=True, channels=3)
+    val_tf = build_transforms(size, train=False, channels=3)
     d = cfg["data"]
     if cfg["cache_teacher_logits"]:
         train_tf = val_tf  # caching requires deterministic inputs

@@ -1,0 +1,19 @@
+eager    cpu                          fp32  bs=  1 p50=   12.169ms p99=   17.039ms ips=      82.2 mem=     0.0MB SYNTHETIC student, CPU; cpu: peak_mem_mb not measured (0)
+eager    cpu                          fp32  bs=  8 p50=   51.393ms p99=   88.662ms ips=     155.7 mem=     0.0MB SYNTHETIC student, CPU; cpu: peak_mem_mb not measured (0)
+eager    cpu                          fp32  bs= 32 p50=  112.542ms p99=  144.747ms ips=     284.3 mem=     0.0MB SYNTHETIC student, CPU; cpu: peak_mem_mb not measured (0)
+[bench] wrote results/bench_synth_student_effb0_eager_cpu/bench.csv
+compile  cpu/inductor:default         fp32  bs=  1 p50=    7.139ms p99=    8.553ms ips=     140.1 mem=     0.0MB SYNTHETIC student, CPU, torch.compile; cpu: peak_mem_mb not measured (0); compile_time_s=3.58
+compile  cpu/inductor:default         fp32  bs=  8 p50=   29.776ms p99=   32.218ms ips=     268.7 mem=     0.0MB SYNTHETIC student, CPU, torch.compile; cpu: peak_mem_mb not measured (0); compile_time_s=3.58; compile_time_s=2.25
+compile  cpu/inductor:default         fp32  bs= 32 p50=   80.868ms p99=   89.299ms ips=     395.7 mem=     0.0MB SYNTHETIC student, CPU, torch.compile; cpu: peak_mem_mb not measured (0); compile_time_s=3.58; compile_time_s=2.25; compile_time_s=2.05
+[bench] wrote results/bench_synth_student_effb0_compile_cpu/bench.csv
+[bench] parity: ParityResult(n_images=64, max_abs_logit_diff=1189.01171875, mean_abs_logit_diff=60.122948010762535, top1_agreement=1.0, passed=False, atol=0.001)
+ort      CPUExecutionProvider         fp32  bs=  1 p50=    1.804ms p99=    1.869ms ips=     554.3 mem=     0.0MB SYNTHETIC student, ORT CPU fp32; cpu: peak_mem_mb not measured (0); intra_op_threads=1
+ort      CPUExecutionProvider         fp32  bs=  8 p50=   11.321ms p99=   12.102ms ips=     706.6 mem=     0.0MB SYNTHETIC student, ORT CPU fp32; cpu: peak_mem_mb not measured (0); intra_op_threads=1
+ort      CPUExecutionProvider         fp32  bs= 32 p50=   46.089ms p99=   47.506ms ips=     694.3 mem=     0.0MB SYNTHETIC student, ORT CPU fp32; cpu: peak_mem_mb not measured (0); intra_op_threads=1
+[bench] wrote results/bench_synth_student_effb0_ort_cpu/bench.csv
+[bench] parity: ParityResult(n_images=64, max_abs_logit_diff=702.587890625, mean_abs_logit_diff=34.18164066473643, top1_agreement=1.0, passed=False, atol=0.001)
+ort      CPUExecutionProvider         fp32  bs=  1 p50=    8.534ms p99=   10.000ms ips=     117.2 mem=     0.0MB SYNTHETIC student, ORT CPU Q/DQ int8 graph (CPU EP, accuracy path only); cpu: peak_mem_mb not measured (0); intra_op_threads=1
+ort      CPUExecutionProvider         fp32  bs=  8 p50=   55.984ms p99=   60.152ms ips=     142.9 mem=     0.0MB SYNTHETIC student, ORT CPU Q/DQ int8 graph (CPU EP, accuracy path only); cpu: peak_mem_mb not measured (0); intra_op_threads=1
+ort      CPUExecutionProvider         fp32  bs= 32 p50=  206.482ms p99=  242.978ms ips=     155.0 mem=     0.0MB SYNTHETIC student, ORT CPU Q/DQ int8 graph (CPU EP, accuracy path only); cpu: peak_mem_mb not measured (0); intra_op_threads=1
+[bench] wrote results/bench_synth_student_effb0_ort_qdq_cpu/bench.csv
+wall=47s

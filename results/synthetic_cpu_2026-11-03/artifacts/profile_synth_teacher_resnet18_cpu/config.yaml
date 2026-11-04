@@ -1,0 +1,11 @@
+model: resnet18
+checkpoint: results/teacher_synth_resnet18_64/best.pt
+num_classes: 6
+batch_size: 32
+img_size: 64
+steps: 20
+warmup: 5
+dtype: fp32
+device: cpu
+no_pretrained: false
+out: results/profile_synth_teacher_resnet18_cpu

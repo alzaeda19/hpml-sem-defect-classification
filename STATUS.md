@@ -1,4 +1,4 @@
-# STATUS (checkpoint 4, 2026-10-26 11:40 ET)
+# STATUS (checkpoint 5, 2026-11-03 20:45 ET)
 
 Project: Fast, lightweight SEM defect classification (ECE-GY 9143 HPML, Fall 2026).
 Team: Al-Zayed Al-Hassan (aa13489), Sharvin Gavad (sg9469).
@@ -69,6 +69,38 @@ Known deprecation warnings: torch.ao.quantization is deprecated in favor of torc
    `scripts/verify_dataset.py` (fills native image size and class counts in DATASET_NOTES).
 4. On Greene (human action): pre-download DINOv2 weights on a login node; `sbatch scripts/slurm/teacher_finetune.sbatch`;
    then `teacher_profile.sbatch`. These are the first two rows of the midpoint results table.
+
+## 2026-11-03 session: synthetic CPU end-to-end run and midpoint draft
+
+Reconciled against the Mac at c2bf7c4 (git bundle, fast-forward; identical trees). Then the whole pipeline was
+run on CPU with SYNTHETIC data (582 images, 64 px, Carinthia imbalance pattern incl. 8 and 4 image classes).
+Everything is reproducible with `bash scripts/run_synthetic_smoke.sh`; logs and small artifacts are force-added
+under `results/synthetic_cpu_2026-11-03/` (no .pt / .onnx). Nothing real-data, GPU, Slurm, network or push.
+
+| Step | Result (SYNTHETIC, CPU, 1 thread) | Evidence |
+| --- | --- | --- |
+| verify_dataset + splits | 582 rows, 64x64 L, border widths 3 px / 2 px by class as designed, 0 near-duplicates; split 406/88/88 | `02_verify_dataset.log`, `03_splits.log` |
+| teacher (resnet18 stand-in, 4 epochs, 63 s) | val macro-F1(6) 0.635, macro-F1(4) 0.952, acc 0.955; classes 2 and 5 at F1 0 | `artifacts/teacher_synth_resnet18_64/metrics.json` |
+| KD into EfficientNet-B0 (4 epochs, 58 s) | val macro-F1(6) 0.504 (drop 13.1 pts vs teacher), macro-F1(4) 0.756 | `artifacts/distill_synth_effb0_64/metrics.json` |
+| quant smoke (26 s) | test: FP32 0.495 / PTQ(fbgemm, minmax, 128 imgs) 0.132 / fake-quant QAT (+26 steps) 0.540 macro-F1(6); Q/DQ ONNX 164 Q + 164 DQ, legacy exporter, ORT parity ok | `artifacts/quant_synth_effb0_64/quant_smoke.json` |
+| bench bs 32 (eager / compile / ORT fp32 / ORT Q/DQ) | student 284 / 396 / 694 / 155 img/s; teacher eager 226 img/s | `artifacts/bench_synth_*/bench.csv` |
+| roofline | resnet18@64 0.296 GFLOPs, eff-b0@64 0.064 GFLOPs (intensity 5.8 vs 2.0), DINOv2 ViT-B/14@224 46.3 GFLOPs, 85.7M params | `roofline_counts.json`, `09_roofline.log` |
+| profiler CLI | runs on CPU, prints the nsys command | `10_teacher_profile.log` |
+| full test suite | 100 passed in 24 s | `11_full_suite.txt` |
+
+Bugs found and fixed by the run (all three would have broken the first real run on Greene):
+1. `teacher/train.py`: CLI transforms lacked ToTensor (dataset yields PIL) -> TypeError on first batch. Now delegates to `semdefect.data.build_transforms`.
+2. `distill/train.py`: same class of bug (tensor-only v2 transforms) -> now uses `semdefect.data.build_transforms`.
+3. `bench/harness.py` `load_model`: did not know the `student_state_dict` key written by `distill/train.py`, so student benches ran on random weights (missing=311). Fixed.
+Protocol flaw found, not yet fixed: the harness parity check uses N(0,1) input, which drives this BatchNorm
+network to |logit| 16,000 and fails the absolute tolerance even though top-1 agrees 100% and real images match ORT
+to 2.4e-4 abs (`08_parity_check.log`). Parity should use real images or a relative tolerance.
+
+Midpoint draft: `docs/midpoint_report_draft_2026-11-03.md`, rendered to 2 pages at
+`results/synthetic_cpu_2026-11-03/midpoint_draft_2026-11-03.pdf`. Only synthetic/CPU numbers, every cell cites a
+path, Sharvin's section lists only evidenced items (ideas document, proposal co-authorship; no commits yet).
+Not submitted. Open team items before Nov 13: real data download and verification on Greene, partition check,
+teacher fine-tune, rare-class policy, AI-assistance disclosure per course policy.
 
 ## Greene partition (candidate to verify, not a ready setting)
 

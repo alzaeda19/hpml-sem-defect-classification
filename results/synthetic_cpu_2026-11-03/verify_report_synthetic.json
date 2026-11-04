@@ -1,0 +1,51 @@
+{
+  "root": ".",
+  "n_rows": 582,
+  "n_missing_files": 0,
+  "missing_files": [],
+  "class_counts": {
+    "c1": 120,
+    "c2": 8,
+    "c3": 100,
+    "c4": 100,
+    "c5": 4,
+    "c6_no_defect": 250
+  },
+  "size_distribution": {
+    "64x64": 582
+  },
+  "modes": {
+    "L": 582
+  },
+  "mean_bytes_per_file": 1498.3951890034364,
+  "border_width_hist": {
+    "c1": {
+      "3": 120
+    },
+    "c2": {
+      "3": 8
+    },
+    "c3": {
+      "3": 100
+    },
+    "c4": {
+      "3": 100
+    },
+    "c5": {
+      "3": 4
+    },
+    "c6_no_defect": {
+      "2": 250
+    }
+  },
+  "near_duplicate_pairs": [],
+  "n_near_duplicate_pairs": 0,
+  "n_cross_class_near_duplicate_pairs": 0,
+  "near_duplicate_groups": [],
+  "params": {
+    "black_max": 16,
+    "max_hamming": 2,
+    "hash": "dhash8",
+    "crop_right_px_before_hash": 0
+  }
+}

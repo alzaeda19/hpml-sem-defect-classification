@@ -1,0 +1,37 @@
+run_name: distill_synth_effb0_64
+results_dir: results
+seed: 42
+epochs: 4
+batch_size: 8
+lr: 0.001
+weight_decay: 0.05
+warmup_epochs: 0
+min_lr_ratio: 0.01
+temperature: 4.0
+alpha: 0.7
+beta: 0.0
+class_weights: balanced
+cache_teacher_logits: false
+num_workers: 0
+device: auto
+amp: false
+img_size: 64
+grad_clip: 1.0
+log_every: 20
+student:
+  name: efficientnet_b0
+  pretrained: false
+teacher:
+  name: resnet18
+  source: timm
+  pretrained: false
+data:
+  csv_path: data/carinthia.csv
+  root: .
+  split_file: data/splits_seed42.json
+sweep:
+  temperature:
+  - 2.0
+  - 4.0
+  alpha:
+  - 0.7

@@ -1,0 +1,4 @@
+backend,provider,precision,batch_size,img_size,warmup,iters,latency_p50_ms,latency_p90_ms,latency_p99_ms,images_per_sec,peak_mem_mb,model_size_mb,device,notes
+ort,CPUExecutionProvider,fp32,1,64,5,30,1.8042,1.8544,1.8689,554.2747,0.0000,15.2928,cpu,"SYNTHETIC student, ORT CPU fp32; cpu: peak_mem_mb not measured (0); intra_op_threads=1"
+ort,CPUExecutionProvider,fp32,8,64,5,30,11.3212,11.6453,12.1017,706.6400,0.0000,15.2928,cpu,"SYNTHETIC student, ORT CPU fp32; cpu: peak_mem_mb not measured (0); intra_op_threads=1"
+ort,CPUExecutionProvider,fp32,32,64,5,30,46.0889,46.3652,47.5062,694.3096,0.0000,15.2928,cpu,"SYNTHETIC student, ORT CPU fp32; cpu: peak_mem_mb not measured (0); intra_op_threads=1"

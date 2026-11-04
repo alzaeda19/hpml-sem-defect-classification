@@ -317,18 +317,15 @@ def train_teacher(cfg: dict, train_ds: Dataset, val_ds: Dataset, test_ds: Datase
 
 # ----------------------------------------------------------------------------- CLI
 def build_transforms(img_size: int, train: bool):
-    """Standard ImageNet-normalised transforms (DINOv2 expects ImageNet mean/std)."""
-    from torchvision import transforms as T
+    """ImageNet-normalised transforms (DINOv2 expects ImageNet mean/std).
 
-    mean, std = (0.485, 0.456, 0.406), (0.229, 0.224, 0.225)
-    if train:
-        return T.Compose([
-            T.Resize((img_size, img_size), antialias=True),
-            T.RandomHorizontalFlip(),
-            T.RandomVerticalFlip(),
-            T.Normalize(mean, std),
-        ])
-    return T.Compose([T.Resize((img_size, img_size), antialias=True), T.Normalize(mean, std)])
+    Delegates to the data module's pipeline, which includes ToTensor: the dataset hands
+    the transform a PIL image, so the earlier local version (Resize + Normalize with no
+    ToTensor) failed on the first batch. Found by the 2026-11-03 synthetic CPU smoke run.
+    """
+    from semdefect.data import build_transforms as _data_transforms
+
+    return _data_transforms(img_size, train=train, channels=3)
 
 
 def main(argv: list[str] | None = None) -> dict:
