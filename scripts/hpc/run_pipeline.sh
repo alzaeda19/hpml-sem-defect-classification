@@ -3,13 +3,16 @@
 # with every stage logged and a summary written at the end. No sbatch needed: the terminal is already on the GPU node.
 #
 # Usage (from the repo root, with the project's Python environment active):
-#   bash scripts/hpc/run_pipeline.sh                 # part 1: setup checks + teacher baseline (the critical path)
+#   bash scripts/hpc/run_pipeline.sh setup           # in a cheap CPU session: data, DINOv2 weights, preflight, tests
+#   bash scripts/hpc/run_pipeline.sh gpu             # then in the A100 session: GPU check + teacher baseline
+#   bash scripts/hpc/run_pipeline.sh                 # part 1 = setup + gpu in one session (idle GPU during setup)
 #   bash scripts/hpc/run_pipeline.sh part2           # part 2: distillation, student benchmark, PTQ vs QAT
 #   bash scripts/hpc/run_pipeline.sh all             # part 1 then part 2
 #   bash scripts/hpc/run_pipeline.sh teacher_bench   # any single stage (names below)
 #   bash scripts/hpc/run_pipeline.sh summary         # only rebuild results/hpc_summary.md
 #
-# Stages, part 1: check data weights preflight tests teacher_smoke teacher teacher_profile teacher_bench
+# Stages, setup (CPU): data weights preflight tests
+# Stages, gpu (A100):  check teacher_smoke teacher teacher_profile teacher_bench
 #   (setup_env is not run by default: bash scripts/hpc/setup_env.sh once, before the first run)
 # Stages, part 2: distill distill_ce student_bench quant
 # Stages that already produced their output are skipped (FORCE=1 reruns them). The run stops at the first failed
@@ -95,6 +98,10 @@ import semdefect, timm
 print("semdefect import ok | timm", timm.__version__)
 PY
   nvidia-smi
+  if [[ ! -f data_real/carinthia/data/carinthia.csv ]]; then
+    echo "error: dataset missing. Run 'bash scripts/hpc/run_pipeline.sh setup' first (CPU session is fine)." >&2
+    return 2
+  fi
   echo "nproc=$NPROC num_workers=$NUM_WORKERS mem_scope=$MEM_SCOPE HF_HOME=$HF_HOME"
   git rev-parse HEAD 2>/dev/null || echo "git commit: unknown (code from a zip bundle)"
 }
@@ -177,11 +184,15 @@ run_stage() {
   esac
 }
 
-PART1=(check data weights preflight tests teacher_smoke teacher teacher_profile teacher_bench)
+SETUP=(data weights preflight tests)                               # CPU session: needs internet, no GPU
+GPU=(check teacher_smoke teacher teacher_profile teacher_bench)     # A100 session: keeps the GPU busy
+PART1=("${SETUP[@]}" "${GPU[@]}")
 PART2=(check distill distill_ce student_bench quant)
 if (( $# == 0 )); then set -- part1; fi
 for arg in "$@"; do
   case "$arg" in
+    setup) for s in "${SETUP[@]}"; do run_stage "$s"; done ;;
+    gpu)   for s in "${GPU[@]}"; do run_stage "$s"; done ;;
     part1) for s in "${PART1[@]}"; do run_stage "$s"; done ;;
     part2) for s in "${PART2[@]}"; do run_stage "$s"; done ;;
     all)   for s in "${PART1[@]}" "${PART2[@]:1}"; do run_stage "$s"; done ;;

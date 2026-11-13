@@ -18,12 +18,19 @@ GPU runs and writes every result to files automatically.
 4. If a stage fails, read its log in `results/hpc_logs/`, fix the cause, and rerun the same command. Finished stages
    are skipped automatically.
 
-## Step 0: start the session
+## Two sessions: setup on CPU, training on the A100
 
-In Open OnDemand, start an interactive session (JupyterLab) with **partition `c12m85-a100-1`, 1 GPU** (the course
-setting), and ask for at least **4 hours**, 8 CPUs, 32 GB or more RAM. Open a terminal inside it.
+Idle sessions get killed (seen in HW3), and the setup stages (Python install, data download, model weights, tests)
+take 10 to 20 minutes with the GPU doing nothing. So:
 
-## Step 1: get the code onto the cluster
+- **Session A, a cheap CPU session:** Steps 1 to 3 (code, Python environment, `setup` stages). It needs internet.
+- **Session B, the A100 session (`c12m85-a100-1`, 1 GPU, at least 4 hours, 8 CPUs, 32 GB or more RAM):** Step 4
+  onward. Open it only when Session A has finished, and start the GPU stages right away.
+
+Everything (code, venv, Python, data, weights, results) lives under `$SCRATCH`, so Session B picks up exactly where
+Session A stopped.
+
+## Step 1 (Session A, CPU): get the code onto the cluster
 
 Upload `semdefect_hpc.bundle` (a git bundle: the full repo with history) through the Jupyter file browser, then:
 
@@ -34,44 +41,57 @@ cd hpml-sem-defect-classification
 git log --oneline -1            # note this commit hash; every result records it in provenance.json
 ```
 
-## Step 2: Python environment (once)
+## Step 2 (Session A, CPU): Python environment (once)
 
 ```bash
-bash scripts/hpc/setup_env.sh                                  # venv on scratch + pip install + GPU check
+bash scripts/hpc/setup_env.sh                                  # venv on scratch + pip install
 source "${SCRATCH:-$HOME}/venvs/semdefect/bin/activate"        # do this in every new terminal
 ```
 
-It must end with `GPU visible: True` and an A100 name. If it does not, see Troubleshooting.
+The cluster's Python is 3.9, and the project needs 3.10 or newer. `setup_env.sh` handles this by itself: it installs
+`uv` with the old Python, uv downloads a standalone Python 3.11 into `$SCRATCH/.uv/`, and the venv is built on it
+(an environment fix, nothing for CHANGES.md). On the CPU session it ends with `GPU visible: False`, which is expected.
 
-## Step 3: run part 1 (the teacher baseline: the critical path)
-
-Run it in the background so a closed browser tab does not kill it:
+## Step 3 (Session A, CPU): setup stages
 
 ```bash
-nohup bash scripts/hpc/run_pipeline.sh part1 > run_part1.out 2>&1 &
-tail -f run_part1.out           # Ctrl+C stops watching, not the run
+nohup bash scripts/hpc/run_pipeline.sh setup > run_setup.out 2>&1 &
+tail -f run_setup.out           # Ctrl+C stops watching, not the run
 ```
-
-Part 1 stages, in order (each writes `results/hpc_logs/<NN>_<stage>.log`):
 
 | Stage | What it does | Output |
 | --- | --- | --- |
-| check | Python >= 3.10, torch sees the GPU, prints GPU name | log only |
 | data | downloads Carinthia from Zenodo, checks size + md5, safe unzip, 4,591 rows | `data_real/carinthia/` |
-| weights | caches DINOv2 and proves it loads offline | `$HF_HOME` |
-| preflight | read-only readiness check (CSV hash must match the committed split) | log only |
+| weights | caches DINOv2 and proves it loads offline | `$HF_HOME` (= `$SCRATCH/hf_cache`) |
+| preflight | read-only readiness check (CSV hash must match the committed split); "no GPU" is only a warning here | log only |
 | tests | CPU test suite as an environment check (a failure is logged, does not stop the run) | log only |
+
+When it says `done`, close Session A.
+
+## Step 4 (Session B, A100): GPU stages, the teacher baseline (critical path)
+
+```bash
+cd "${SCRATCH:-$HOME}/hpml-sem-defect-classification"
+source "${SCRATCH:-$HOME}/venvs/semdefect/bin/activate"
+nohup bash scripts/hpc/run_pipeline.sh gpu > run_gpu.out 2>&1 &
+tail -f run_gpu.out
+```
+
+Stages, in order (each writes `results/hpc_logs/<NN>_<stage>.log`):
+
+| Stage | What it does | Output |
+| --- | --- | --- |
+| check | Python >= 3.10, torch sees the GPU (prints its name), dataset present | log only |
 | teacher_smoke | 1-epoch teacher run on the GPU, to catch GPU-only bugs cheaply | `results/teacher_gpu_smoke/` |
 | teacher | full teacher fine-tune, 15 epochs, 224 px, bf16 autocast | `results/teacher_dinov2_224/` (metrics.json, best.pt) |
 | teacher_profile | inference profile, batch 32, FP32 and bf16, PyTorch Profiler kernel table | `results/teacher_profile_dinov2_vitb14_224_{fp32,bf16}/` |
 | teacher_bench | FP32 eager benchmark, batch 1 to 64, p50/p99, images/s, peak memory | `results/bench_teacher_dinov2_224/bench.csv` |
 
-Rough time on an A100 (estimates, not measured): setup stages 10 to 20 min, teacher 15 to 45 min, profile and
-benchmark 10 min.
+Rough time on an A100 (estimates, not measured): teacher 15 to 45 min, profile and benchmark 10 min.
 
 At the end it prints and writes **`results/hpc_summary.md`** (and `results/hpc_summary.json`) with every number.
 
-## Step 4 (optional, coordinate with teammate Zayed first): part 2
+## Step 5 (optional, Session B, coordinate with teammate Zayed first): part 2
 
 ```bash
 nohup bash scripts/hpc/run_pipeline.sh part2 > run_part2.out 2>&1 &
@@ -84,7 +104,7 @@ nohup bash scripts/hpc/run_pipeline.sh part2 > run_part2.out 2>&1 &
 | student_bench | student FP32 eager and torch.compile benchmarks (same harness as the teacher) | `results/bench_student_effb0*/` |
 | quant | PTQ (0 training steps) vs QAT (300 steps) vs FP32 control (300 steps); ONNX export; val accuracy of each graph | `results/export_effb0/` |
 
-## Step 5: bring the results back
+## Step 6: bring the results back
 
 ```bash
 bash scripts/hpc/pack_results.sh      # -> hpc_results_<date>.tar.gz (json/csv/yaml/log/md only, no weights)
@@ -105,13 +125,15 @@ Keep `results/teacher_dinov2_224/best.pt` on the cluster: part 2 and later bench
 
 | Symptom | Fix |
 | --- | --- |
-| `no Python >= 3.10 found` | load a newer Python (`module avail python`, or a conda env), or `PYTHON_BIN=/path/to/python3.11 bash scripts/hpc/setup_env.sh` |
+| `uv install failed` in setup_env.sh | needs internet (run it in Session A); otherwise make a conda env with python=3.11 and run `PYTHON_BIN=/path/to/that/python bash scripts/hpc/setup_env.sh` |
+| `dataset missing` at the `check` stage | Session A's `setup` did not finish, or the repo is in a different folder: rerun `run_pipeline.sh setup` |
 | `GPU visible: False` but `nvidia-smi` shows a GPU | torch CUDA build newer than the driver: `pip install --force-reinstall torch torchvision --index-url https://download.pytorch.org/whl/cu121` (pick the cuXXX that matches `nvidia-smi`) |
 | `nvidia-smi` not found / no GPU | the session is not on a GPU node: restart it with the A100 partition and 1 GPU |
-| `weights` stage cannot download | this node has no internet: run `bash scripts/greene/cache_dinov2.sh` on a login node with the same `HF_HOME` |
+| `weights` stage cannot download | this node has no internet: run `bash scripts/greene/cache_dinov2.sh` on a node that has it, with the same `HF_HOME` |
+| Session B gets killed while idle | start the GPU stages immediately after opening it; do Steps 1 to 3 in Session A, never in B |
 | DataLoader worker errors or the node is very slow | `NUM_WORKERS=4 bash scripts/hpc/run_pipeline.sh part1` |
 | CUDA out of memory in the teacher | `--set train.batch_size=16` is a config change: write it in CHANGES.md; run the teacher stage by hand with it |
 | benchmark prints `retrying with torch_allocator` | NVML cannot see the process; rerun all bench stages with `MEM_SCOPE=torch_allocator FORCE=1` so every row uses one memory scope |
 | QAT stage fails on CUDA | `QAT_DEVICE=cpu bash scripts/hpc/run_pipeline.sh quant` |
-| session expired mid-run | start a new session, activate the venv, rerun the same command; finished stages are skipped (the teacher has no resume, so an interrupted teacher run restarts) |
+| session expired mid-run | start a new session, activate the venv, rerun the same command (`setup` or `gpu`); finished stages are skipped (the teacher has no resume, so an interrupted teacher run restarts) |
 | `unzip` or `md5sum` missing | `module load` them or install with conda; the data stage needs both |
