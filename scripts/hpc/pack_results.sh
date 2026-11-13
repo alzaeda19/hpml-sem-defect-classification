@@ -13,4 +13,4 @@ OUT="hpc_results_$(date +%Y%m%d_%H%M).tar.gz"
 find results \( -name '*.json' -o -name '*.csv' -o -name '*.yaml' -o -name '*.txt' -o -name '*.md' \
   -o -name '*.log' -o -name '*.tsv' \) -size -20M -print0 | tar --null -czf "$OUT" --files-from=-
 echo "wrote $OUT ($(du -h "$OUT" | cut -f1)); download it from the Jupyter file browser"
-tar -tzf "$OUT" | head -40
+tar -tzf "$OUT" | sed -n '1,40p'   # sed reads to the end; head would SIGPIPE tar and fail the script under pipefail

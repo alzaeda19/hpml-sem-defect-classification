@@ -1,0 +1,46 @@
+# 2026-11-13T06:48:50+00:00 stage=teacher_smoke host=b-19-11 cmd: env HF_HUB_OFFLINE=1 python -m semdefect.teacher.train --config configs/teacher_dinov2.yaml --set train.epochs=1 --set run_name=teacher_gpu_smoke --set data.num_workers=8
+<frozen runpy>:128: RuntimeWarning: 'semdefect.teacher.train' found in sys.modules after import of package 'semdefect.teacher', but prior to execution of 'semdefect.teacher.train'; this may result in unpredictable behaviour
+config: {
+  "run_name": "teacher_gpu_smoke",
+  "seed": 42,
+  "results_dir": "results",
+  "model": {
+    "name": "dinov2_vitb14",
+    "num_classes": 6,
+    "pretrained": true,
+    "img_size": 224,
+    "drop_path": 0.1,
+    "grad_checkpointing": false
+  },
+  "data": {
+    "csv_path": "data_real/carinthia/data/carinthia.csv",
+    "root": "data_real/carinthia",
+    "split_file": "splits/carinthia_seed42.json",
+    "num_workers": 8
+  },
+  "eval": {
+    "test": false
+  },
+  "train": {
+    "epochs": 1,
+    "batch_size": 32,
+    "lr_head": 0.0001,
+    "lr_backbone": 1e-05,
+    "weight_decay": 0.05,
+    "warmup_epochs": 1,
+    "min_lr_ratio": 0.01,
+    "label_smoothing": 0.1,
+    "class_balanced": true,
+    "grad_clip": 1.0,
+    "amp": true,
+    "log_every": 20
+  }
+}
+epoch 1/1 step 20/101 loss 18.0582 lr_scale 0.198
+epoch 1/1 step 40/101 loss 15.6113 lr_scale 0.396
+epoch 1/1 step 60/101 loss 3.0525 lr_scale 0.594
+epoch 1/1 step 80/101 loss 12.2019 lr_scale 0.792
+epoch 1/1 step 100/101 loss 13.4066 lr_scale 0.990
+[epoch 1/1] train_loss=14.0000 val_loss=3.5286 val_macro_f1_4=0.2532 val_macro_f1=0.3360 val_acc=0.0218 per_class_f1={'c1': 0.6667, 'c2': 1.0, 'c3': 0.0, 'c4': 0.3462, 'c5': 0.003, 'c6_no_defect': 0.0} (10.95s)
+info: best epoch is the last epoch (1); more epochs might still help
+best val macro_f1_4=0.2532 (val macro_f1=0.3360) at epoch 1; wrote results/teacher_gpu_smoke/metrics.json

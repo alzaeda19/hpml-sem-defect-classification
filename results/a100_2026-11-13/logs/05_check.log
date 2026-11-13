@@ -1,0 +1,26 @@
+# 2026-11-13T06:48:26+00:00 stage=check host=b-19-11 cmd: s_check
+python 3.11.18 | torch 2.15.0+cu132 | cuda build 13.2
+gpu: NVIDIA A100-SXM4-40GB | bf16 supported: True
+semdefect import ok | timm 1.0.31
+Fri Nov 13 06:48:49 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 610.43.02              KMD Version: 610.43.02     CUDA UMD Version: 13.3     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-SXM4-40GB          On  |   00000000:00:04.0 Off |                    0 |
+| N/A   32C    P0             42W /  400W |       0MiB /  40960MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+nproc=12 num_workers=8 mem_scope=nvml_process HF_HOME=/scratch/sg9469/hf_cache
+529fb595d4e8775f2e50f811e46b862162540a01

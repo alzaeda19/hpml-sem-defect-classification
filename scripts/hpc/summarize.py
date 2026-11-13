@@ -39,6 +39,20 @@ def per_class_f1(m: dict) -> str:
     return ", ".join(f"{k} {v.get('f1', 0):.2f}" for k, v in pc.items() if isinstance(v, dict))
 
 
+def collapse_warning(m: dict) -> str:
+    """Flag a classifier whose accuracy is below always predicting the largest class (its macro-F1 is then noise)."""
+    pc = ((m or {}).get("val") or m or {}).get("per_class") or {}
+    support = [v.get("support", 0) for v in pc.values() if isinstance(v, dict)]
+    acc = (m or {}).get("accuracy")
+    if not support or not sum(support) or acc is None:
+        return ""
+    majority = max(support) / sum(support)
+    if acc >= majority:
+        return ""
+    return (f"  - **WARNING: accuracy {acc:.3f} is below the majority-class rate {majority:.3f}: the model collapsed, "
+            f"do not quote its F1**")
+
+
 def bench_rows(run: str) -> list[dict]:
     p = R / run / "bench.csv"
     if not p.is_file():
@@ -72,7 +86,9 @@ if st.is_file():
 
 # -------------------------------------------------- teacher
 md += ["", "## Teacher (DINOv2 ViT-B/14, 224 px), validation split"]
-for run in ("teacher_gpu_smoke", "teacher_dinov2_224"):
+teacher_runs = ["teacher_gpu_smoke", "teacher_dinov2_224"]
+teacher_runs += sorted(p.name for p in R.glob("teacher_dinov2_224_*") if p.is_dir())   # extra / diagnostic runs
+for run in teacher_runs:
     m = load(R / run / "metrics.json")
     if not m:
         md.append(f"- `{run}`: not run")
@@ -83,6 +99,8 @@ for run in ("teacher_gpu_smoke", "teacher_dinov2_224"):
               f"accuracy {f(m.get('accuracy'))}; best epoch {m.get('best_epoch')}/{m.get('epochs')}; "
               f"train time {f(m.get('train_time_s'), 0)} s; device {m.get('device')}")
     md.append(f"  - per-class F1: {per_class_f1(m.get('val') or m)}")
+    if w := collapse_warning(m):
+        md.append(w)
 
 # -------------------------------------------------- teacher profile
 md += ["", "## Teacher inference profile (batch 32, 224 px)", "",
@@ -142,6 +160,8 @@ for run in ("distill_effb0", "distill_effb0_ce_only"):
               f"vs teacher {f(m.get('teacher_macro_f1_4'))} (drop {f(m.get('macro_f1_drop_points'), 2)} points); "
               f"macro-F1 (6) {f(m.get('macro_f1'))}; params {m.get('student_params')}")
     md.append(f"  - per-class F1: {per_class_f1(m)}")
+    if w := collapse_warning(m):
+        md.append(w)
 
 # -------------------------------------------------- quantization
 md += ["", "## PTQ vs QAT (exported ONNX graphs scored on the validation split, ONNX Runtime CPU)"]

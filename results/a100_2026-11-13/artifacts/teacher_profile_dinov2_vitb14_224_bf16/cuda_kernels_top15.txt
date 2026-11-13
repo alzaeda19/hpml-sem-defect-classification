@@ -1,0 +1,21 @@
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                                   Name    Self CPU %      Self CPU   CPU total %     CPU total  CPU time avg     Self CUDA   Self CUDA %    CUDA total  CUDA time avg    # of Calls  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+                                           aten::linear         4.99%       2.980ms        57.85%      34.570ms      87.740us       0.000us         0.00%      54.875ms     139.277us           394  
+                                            aten::addmm        14.72%       8.799ms        19.57%      11.697ms      47.743us      30.913ms        45.90%      30.913ms     126.176us           245  
+ampere_bf16_s16816gemm_bf16_128x128_ldg8_relu_f2f_st...         0.00%       0.000us         0.00%       0.000us       0.000us      17.960ms        26.66%      17.960ms     149.663us           120  
+ampere_bf16_s16816gemm_bf16_128x256_ldg8_relu_f2f_st...         0.00%       0.000us         0.00%       0.000us       0.000us      12.918ms        19.18%      12.918ms     107.651us           120  
+                                              aten::add         2.61%       1.557ms         4.27%       2.550ms      20.397us       7.318ms        10.86%       7.318ms      58.542us           125  
+void at::native::vectorized_elementwise_kernel<4, at...         0.00%       0.000us         0.00%       0.000us       0.000us       7.096ms        10.53%       7.096ms      59.131us           120  
+                     aten::scaled_dot_product_attention         4.97%       2.969ms        13.84%       8.272ms     137.875us       0.000us         0.00%       6.696ms     111.599us            60  
+              aten::_scaled_dot_product_flash_attention         0.98%     586.745us         8.87%       5.303ms      88.389us       0.000us         0.00%       6.696ms     111.599us            60  
+                         aten::_flash_attention_forward         1.85%       1.103ms         6.81%       4.068ms      67.794us       6.696ms         9.94%       6.696ms     111.599us            60  
+void pytorch_flash::flash_fwd_kernel<Flash_fwd_kerne...         0.00%       0.000us         0.00%       0.000us       0.000us       6.696ms         9.94%       6.696ms     111.599us            60  
+                                       aten::layer_norm         1.34%     803.417us        11.27%       6.737ms      53.894us       0.000us         0.00%       6.134ms      49.072us           125  
+                                aten::native_layer_norm         4.18%       2.497ms         9.93%       5.933ms      47.466us       6.134ms         9.11%       6.134ms      49.072us           125  
+void at::native::(anonymous namespace)::vectorized_l...         0.00%       0.000us         0.00%       0.000us       0.000us       6.134ms         9.11%       6.134ms      49.072us           125  
+                                              aten::mul         3.80%       2.273ms         5.98%       3.576ms      29.797us       5.444ms         8.08%       5.444ms      45.370us           120  
+void at::native::elementwise_kernel<128, 4, at::nati...         0.00%       0.000us         0.00%       0.000us       0.000us       5.444ms         8.08%       5.444ms      45.370us           120  
+-------------------------------------------------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  ------------  
+Self CPU time total: 59.756ms
+Self CUDA time total: 67.356ms

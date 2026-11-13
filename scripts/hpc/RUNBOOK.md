@@ -24,7 +24,7 @@ Idle sessions get killed (seen in HW3), and the setup stages (Python install, da
 take 10 to 20 minutes with the GPU doing nothing. So:
 
 - **Session A, a cheap CPU session:** Steps 1 to 3 (code, Python environment, `setup` stages). It needs internet.
-- **Session B, the A100 session (`c12m85-a100-1`, 1 GPU, at least 4 hours, 8 CPUs, 32 GB or more RAM):** Step 4
+- **Session B, the A100 session (`c12m85-a100-1`, 1 GPU, at least 2 hours, 8 CPUs, 32 GB or more RAM):** Step 4
   onward. Open it only when Session A has finished, and start the GPU stages right away.
 
 Everything (code, venv, Python, data, weights, results) lives under `$SCRATCH`, so Session B picks up exactly where
@@ -87,11 +87,21 @@ Stages, in order (each writes `results/hpc_logs/<NN>_<stage>.log`):
 | teacher_profile | inference profile, batch 32, FP32 and bf16, PyTorch Profiler kernel table | `results/teacher_profile_dinov2_vitb14_224_{fp32,bf16}/` |
 | teacher_bench | FP32 eager benchmark, batch 1 to 64, p50/p99, images/s, peak memory | `results/bench_teacher_dinov2_224/bench.csv` |
 
-Rough time on an A100 (estimates, not measured): teacher 15 to 45 min, profile and benchmark 10 min.
+Measured on an A100-SXM4-40GB (2026-11-13): check 24 s, teacher_smoke 28 s, teacher 142 s (15 epochs, about
+8 s each), teacher_profile 35 s, teacher_bench 56 s; the whole `gpu` group takes about 5 minutes. The `setup` group
+took about 5 minutes on a CPU node (data 152 s, weights 29 s, preflight 23 s, tests 115 s).
+
+**Check the teacher before going on:** if `hpc_summary.md` shows a `WARNING ... collapsed` line, or the teacher's
+accuracy is below about 0.87 (always predicting class 3), the run is broken even if its macro-F1 looks plausible.
+That happened on 2026-11-13 with `train.class_balanced: true`; see `results/a100_2026-11-13/README.md`.
 
 At the end it prints and writes **`results/hpc_summary.md`** (and `results/hpc_summary.json`) with every number.
 
 ## Step 5 (optional, Session B, coordinate with teammate Zayed first): part 2
+
+**Blocked as of 2026-11-13:** distillation reads `results/teacher_dinov2_224/best.pt`, which is the collapsed
+class-weighted teacher. Run part 2 only after the team has chosen the imbalance handling and the `teacher` stage
+has been rerun with it (`FORCE=1 bash scripts/hpc/run_pipeline.sh teacher`).
 
 ```bash
 nohup bash scripts/hpc/run_pipeline.sh part2 > run_part2.out 2>&1 &

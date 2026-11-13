@@ -1,0 +1,70 @@
+# 2026-11-13T06:22:23+00:00 stage=tests host=b-10-61 cmd: python -m pytest -q -p no:cacheprovider
+............................................................................................................................................................ [ 87%]
+......................                                                                                                                                       [100%]
+========================================================================= warnings summary =========================================================================
+tests/test_bench_backends.py::test_ort_cpu_matches_eager
+  /scratch/sg9469/hpml-sem-defect-classification/tests/test_bench_backends.py:26: DeprecationWarning: You are using the legacy TorchScript-based ONNX export. Starting in PyTorch 2.9, the new torch.export-based ONNX exporter has become the default. Learn more about the new export logic: https://docs.pytorch.org/docs/stable/onnx_export.html. For exporting control flow: https://pytorch.org/tutorials/beginner/onnx/export_control_flow_model_to_onnx_tutorial.html
+    torch.onnx.export(resnet18_tiny, (dummy,), str(path), input_names=["input"], output_names=["logits"],
+
+tests/test_bench_backends.py::test_ort_cpu_matches_eager
+  /scratch/sg9469/venvs/semdefect/lib/python3.11/site-packages/torch/onnx/_internal/torchscript_exporter/utils.py:218: DeprecationWarning: The feature will be removed. Please remove usage of this function
+    setup_onnx_logging(verbose) as log_ctx,
+
+tests/test_quant_ptq.py::test_ptq_cpu_returns_int8_model_and_stats
+  /scratch/sg9469/hpml-sem-defect-classification/src/semdefect/quant/ptq.py:90: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    prepared = prepare_fx(model, qmap, (example_input,))
+
+tests/test_quant_ptq.py::test_ptq_cpu_returns_int8_model_and_stats
+tests/test_quant_qat.py::test_prepare_qat_train_step_and_convert_resnet18
+tests/test_quant_qat.py::test_fx_qat_prepared_model_exports_with_qdq
+  /scratch/sg9469/venvs/semdefect/lib/python3.11/site-packages/torch/ao/quantization/observer.py:534: UserWarning: Please use quant_min and quant_max to specify the range for observers.                     reduce_range will be deprecated in a future release of PyTorch.
+    super().__init__(
+
+tests/test_quant_ptq.py::test_ptq_cpu_returns_int8_model_and_stats
+  /scratch/sg9469/hpml-sem-defect-classification/src/semdefect/quant/ptq.py:112: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    quantized = convert_fx(prepared)
+
+tests/test_quant_ptq.py::test_ptq_cpu_returns_int8_model_and_stats
+  /scratch/sg9469/venvs/semdefect/lib/python3.11/site-packages/torch/ao/nn/quantized/modules/conv.py:101: UserWarning: torch.quantize_per_tensor, torch.quantize_per_channel and other quantized tensor creation functions that produce tensors with dtype torch.quint8, torch.qint8, and torch.qint32 are deprecated and will be removed in a future PyTorch release. Please see https://github.com/pytorch/pytorch/issues/184982 for more information. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/quantized/Quantizer.cpp:111.)
+    qweight = torch._empty_affine_quantized(
+
+tests/test_quant_qat.py::test_prepare_qat_train_step_and_convert_resnet18
+tests/test_quant_qat.py::test_fx_qat_prepared_model_exports_with_qdq
+  /scratch/sg9469/hpml-sem-defect-classification/src/semdefect/quant/qat.py:151: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    prepared = prepare_qat_fx(model, qmap, (example_input,))
+
+tests/test_quant_qat.py::test_prepare_qat_train_step_and_convert_resnet18
+tests/test_quant_qat.py::test_fx_qat_prepared_model_exports_with_qdq
+  /scratch/sg9469/venvs/semdefect/lib/python3.11/site-packages/torch/ao/quantization/fx/prepare.py:393: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    convert(root, mapping=module_to_qat_module, inplace=True, remove_qconfig=False)
+
+tests/test_quant_qat.py::test_prepare_qat_train_step_and_convert_resnet18
+  /scratch/sg9469/hpml-sem-defect-classification/src/semdefect/quant/qat.py:191: DeprecationWarning: torch.ao.quantization is deprecated and will be removed in 2.10. 
+  For migrations of users: 
+  1. Eager mode quantization (torch.ao.quantization.quantize, torch.ao.quantization.quantize_dynamic), please migrate to use torchao eager mode quantize_ API instead 
+  2. FX graph mode quantization (torch.ao.quantization.quantize_fx.prepare_fx,torch.ao.quantization.quantize_fx.convert_fx, please migrate to use torchao pt2e quantization API instead (prepare_pt2e, convert_pt2e) 
+  3. pt2e quantization has been migrated to torchao (https://github.com/pytorch/ao/tree/main/torchao/quantization/pt2e) 
+  see https://github.com/pytorch/ao/issues/2259 for more details
+    converted = convert_fx(model)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html

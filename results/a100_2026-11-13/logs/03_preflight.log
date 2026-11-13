@@ -1,0 +1,18 @@
+# 2026-11-13T06:22:00+00:00 stage=preflight host=b-10-61 cmd: env INTERACTIVE=1 bash scripts/greene/preflight.sh
+== environment
+  [32mPASS[0m  python 3.11.18 (>= 3.10)
+  [32mPASS[0m  semdefect, torch, timm import (torch/timm: 2.15.0+cu132 1.0.31)
+  [32mPASS[0m  onnx + onnxruntime import
+== slurm
+  [33mWARN[0m  INTERACTIVE=1: sbatch partition and logs/ checks skipped (running directly in a GPU session)
+== data
+  [32mPASS[0m  data_real/carinthia/data/carinthia.csv matches the CSV the split was built from (sha256 040ea33ca45f...)
+  [32mPASS[0m  4591/4591 split images on disk
+== DINOv2 weights (HF_HOME=/scratch/sg9469/hf_cache)
+  [32mPASS[0m  vit_base_patch14_dinov2 loads with HF_HUB_OFFLINE=1
+== repo
+  [32mPASS[0m  git commit 529fb59, no uncommitted tracked changes
+  [33mWARN[0m  no GPU visible here (expected on a login node; the job gets one)
+
+preflight: all checks passed (2 warnings). Next:
+  EXTRA_SET="--set train.epochs=1 --set run_name=teacher_gpu_smoke" sbatch scripts/slurm/teacher_finetune.sbatch
