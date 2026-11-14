@@ -1,0 +1,8 @@
+backend,provider,precision,batch_size,img_size,warmup,iters,latency_p50_ms,latency_p90_ms,latency_p99_ms,images_per_sec,peak_mem_mb,memory_scope,model_size_mb,device,notes
+eager,cuda,fp32,1,224,20,100,5.9106,6.6989,6.9468,169.1870,474.0000,nvml_process,327.0854,cuda,
+eager,cuda,fp32,2,224,20,100,8.0586,8.0871,8.1616,248.1823,470.0000,nvml_process,327.0854,cuda,
+eager,cuda,fp32,4,224,20,100,13.9597,14.0043,14.0415,286.5386,518.0000,nvml_process,327.0854,cuda,
+eager,cuda,fp32,8,224,20,100,25.6505,25.6996,25.7447,311.8854,556.0000,nvml_process,327.0854,cuda,
+eager,cuda,fp32,16,224,20,100,46.5323,46.5748,46.6353,343.8474,664.0000,nvml_process,327.0854,cuda,
+eager,cuda,fp32,32,224,20,100,90.0966,90.1281,90.1673,355.1745,856.0000,nvml_process,327.0854,cuda,
+eager,cuda,fp32,64,224,20,100,174.1620,174.1912,174.2657,367.4740,1246.0000,nvml_process,327.0854,cuda,

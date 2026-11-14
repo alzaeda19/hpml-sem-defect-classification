@@ -1,0 +1,81 @@
+# 2026-11-13T06:51:40+00:00 stage=teacher_profile host=b-19-11 cmd: s_teacher_profile
+USDT:2026-11-13 06:51:59 8652:8652 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-11-13 06:52:00 8652:8652 SyncActivityProfilerHandler.cpp:46] profiler_stop
+{
+  "model": "vit_base_patch14_dinov2",
+  "device": "cuda",
+  "device_name": "NVIDIA A100-SXM4-40GB",
+  "batch_size": 32,
+  "img_size": 224,
+  "dtype": "fp32",
+  "steps": 50,
+  "warmup": 10,
+  "latency_ms_p50": 90.0853955000116,
+  "latency_ms_p99": 90.15369305999343,
+  "latency_ms_mean": 90.0888786599967,
+  "latency_ms_per_image_p50": 2.8151686093753625,
+  "images_per_sec": 355.2047763938854,
+  "peak_memory_mb": 634.81005859375,
+  "peak_memory_note": "torch.cuda.max_memory_allocated during warmup+timed forward passes",
+  "num_params": 85729542,
+  "kernel_table_path": "results/teacher_profile_dinov2_vitb14_224_fp32/cuda_kernels_top15.txt",
+  "torch_version": "2.15.0+cu132",
+  "numerics": {
+    "cudnn_benchmark": true,
+    "cudnn_deterministic": false,
+    "cudnn_allow_tf32": true,
+    "matmul_allow_tf32": false,
+    "float32_matmul_precision": "highest"
+  },
+  "checkpoint": {
+    "path": "results/teacher_dinov2_224/best.pt",
+    "sha256": "1f04dd8734ec3240e32ec379ff87878a9f9c4f5f6860f49aa8f4d01d8b187807",
+    "key": "model",
+    "missing": [],
+    "unexpected": []
+  },
+  "pretrained_backbone": false
+}
+
+To capture a Nsight Systems timeline on Greene, run (not executed here):
+  nsys profile --trace=cuda,nvtx,osrt --sample=none --cpuctxsw=none --force-overwrite=true -o results/teacher_profile_dinov2_vitb14_224_fp32/nsys_teacher python -m semdefect.teacher.profile --model dinov2_vitb14 --checkpoint results/teacher_dinov2_224/best.pt --batch-size 32 --img-size 224 --dtype fp32 --steps 50 --warmup 10 --out results/teacher_profile_dinov2_vitb14_224_fp32
+USDT:2026-11-13 06:52:13 8691:8691 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-11-13 06:52:13 8691:8691 SyncActivityProfilerHandler.cpp:46] profiler_stop
+{
+  "model": "vit_base_patch14_dinov2",
+  "device": "cuda",
+  "device_name": "NVIDIA A100-SXM4-40GB",
+  "batch_size": 32,
+  "img_size": 224,
+  "dtype": "bf16",
+  "steps": 50,
+  "warmup": 10,
+  "latency_ms_p50": 13.553151500019567,
+  "latency_ms_p99": 13.634666589985045,
+  "latency_ms_mean": 13.558649040001,
+  "latency_ms_per_image_p50": 0.42353598437561146,
+  "images_per_sec": 2360.1171404018905,
+  "peak_memory_mb": 713.21533203125,
+  "peak_memory_note": "torch.cuda.max_memory_allocated during warmup+timed forward passes",
+  "num_params": 85729542,
+  "kernel_table_path": "results/teacher_profile_dinov2_vitb14_224_bf16/cuda_kernels_top15.txt",
+  "torch_version": "2.15.0+cu132",
+  "numerics": {
+    "cudnn_benchmark": true,
+    "cudnn_deterministic": false,
+    "cudnn_allow_tf32": true,
+    "matmul_allow_tf32": false,
+    "float32_matmul_precision": "highest"
+  },
+  "checkpoint": {
+    "path": "results/teacher_dinov2_224/best.pt",
+    "sha256": "1f04dd8734ec3240e32ec379ff87878a9f9c4f5f6860f49aa8f4d01d8b187807",
+    "key": "model",
+    "missing": [],
+    "unexpected": []
+  },
+  "pretrained_backbone": false
+}
+
+To capture a Nsight Systems timeline on Greene, run (not executed here):
+  nsys profile --trace=cuda,nvtx,osrt --sample=none --cpuctxsw=none --force-overwrite=true -o results/teacher_profile_dinov2_vitb14_224_bf16/nsys_teacher python -m semdefect.teacher.profile --model dinov2_vitb14 --checkpoint results/teacher_dinov2_224/best.pt --batch-size 32 --img-size 224 --dtype bf16 --steps 50 --warmup 10 --out results/teacher_profile_dinov2_vitb14_224_bf16

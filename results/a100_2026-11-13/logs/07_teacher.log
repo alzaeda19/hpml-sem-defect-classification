@@ -1,0 +1,129 @@
+# 2026-11-13T06:49:18+00:00 stage=teacher host=b-19-11 cmd: env HF_HUB_OFFLINE=1 python -m semdefect.teacher.train --config configs/teacher_dinov2.yaml --set data.num_workers=8
+<frozen runpy>:128: RuntimeWarning: 'semdefect.teacher.train' found in sys.modules after import of package 'semdefect.teacher', but prior to execution of 'semdefect.teacher.train'; this may result in unpredictable behaviour
+config: {
+  "run_name": "teacher_dinov2_224",
+  "seed": 42,
+  "results_dir": "results",
+  "model": {
+    "name": "dinov2_vitb14",
+    "num_classes": 6,
+    "pretrained": true,
+    "img_size": 224,
+    "drop_path": 0.1,
+    "grad_checkpointing": false
+  },
+  "data": {
+    "csv_path": "data_real/carinthia/data/carinthia.csv",
+    "root": "data_real/carinthia",
+    "split_file": "splits/carinthia_seed42.json",
+    "num_workers": 8
+  },
+  "eval": {
+    "test": false
+  },
+  "train": {
+    "epochs": 15,
+    "batch_size": 32,
+    "lr_head": 0.0001,
+    "lr_backbone": 1e-05,
+    "weight_decay": 0.05,
+    "warmup_epochs": 1,
+    "min_lr_ratio": 0.01,
+    "label_smoothing": 0.1,
+    "class_balanced": true,
+    "grad_clip": 1.0,
+    "amp": true,
+    "log_every": 20
+  }
+}
+epoch 1/15 step 20/101 loss 18.0846 lr_scale 0.198
+epoch 1/15 step 40/101 loss 15.6208 lr_scale 0.396
+epoch 1/15 step 60/101 loss 3.1145 lr_scale 0.594
+epoch 1/15 step 80/101 loss 12.0924 lr_scale 0.792
+epoch 1/15 step 100/101 loss 13.5522 lr_scale 0.990
+[epoch 1/15] train_loss=13.9744 val_loss=3.6262 val_macro_f1_4=0.1620 val_macro_f1=0.2752 val_acc=0.0102 per_class_f1={'c1': 0.5455, 'c2': 1.0, 'c3': 0.0, 'c4': 0.0455, 'c5': 0.0029, 'c6_no_defect': 0.0571} (8.91s)
+epoch 2/15 step 20/101 loss 7.9266 lr_scale 1.000
+epoch 2/15 step 40/101 loss 14.4134 lr_scale 0.998
+epoch 2/15 step 60/101 loss 10.7041 lr_scale 0.996
+epoch 2/15 step 80/101 loss 14.3167 lr_scale 0.992
+epoch 2/15 step 100/101 loss 16.6340 lr_scale 0.988
+[epoch 2/15] train_loss=10.9934 val_loss=3.3391 val_macro_f1_4=0.1923 val_macro_f1=0.2954 val_acc=0.0102 per_class_f1={'c1': 0.7692, 'c2': 1.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.64s)
+epoch 3/15 step 20/101 loss 10.6621 lr_scale 0.983
+epoch 3/15 step 40/101 loss 5.2772 lr_scale 0.976
+epoch 3/15 step 60/101 loss 7.0856 lr_scale 0.969
+epoch 3/15 step 80/101 loss 14.3344 lr_scale 0.961
+epoch 3/15 step 100/101 loss 7.2131 lr_scale 0.952
+[epoch 3/15] train_loss=10.5190 val_loss=3.2269 val_macro_f1_4=0.1923 val_macro_f1=0.2954 val_acc=0.0102 per_class_f1={'c1': 0.7692, 'c2': 1.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.55s)
+epoch 4/15 step 20/101 loss 10.8134 lr_scale 0.942
+epoch 4/15 step 40/101 loss 12.0788 lr_scale 0.931
+epoch 4/15 step 60/101 loss 16.4579 lr_scale 0.919
+epoch 4/15 step 80/101 loss 7.1543 lr_scale 0.907
+epoch 4/15 step 100/101 loss 5.9926 lr_scale 0.893
+[epoch 4/15] train_loss=10.3891 val_loss=3.3550 val_macro_f1_4=0.2143 val_macro_f1=0.3100 val_acc=0.0116 per_class_f1={'c1': 0.8571, 'c2': 1.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.51s)
+epoch 5/15 step 20/101 loss 12.1414 lr_scale 0.879
+epoch 5/15 step 40/101 loss 8.6811 lr_scale 0.864
+epoch 5/15 step 60/101 loss 6.8405 lr_scale 0.848
+epoch 5/15 step 80/101 loss 7.2929 lr_scale 0.832
+epoch 5/15 step 100/101 loss 5.7303 lr_scale 0.815
+[epoch 5/15] train_loss=10.4382 val_loss=3.3000 val_macro_f1_4=0.3304 val_macro_f1=0.3875 val_acc=0.0291 per_class_f1={'c1': 0.8, 'c2': 1.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.003, 'c6_no_defect': 0.5217} (7.44s)
+epoch 6/15 step 20/101 loss 6.6189 lr_scale 0.797
+epoch 6/15 step 40/101 loss 12.6101 lr_scale 0.779
+epoch 6/15 step 60/101 loss 9.4926 lr_scale 0.760
+epoch 6/15 step 80/101 loss 8.2247 lr_scale 0.741
+epoch 6/15 step 100/101 loss 29.9804 lr_scale 0.722
+[epoch 6/15] train_loss=10.9246 val_loss=3.4017 val_macro_f1_4=0.1667 val_macro_f1=0.2227 val_acc=0.0087 per_class_f1={'c1': 0.6667, 'c2': 0.6667, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.48s)
+epoch 7/15 step 20/101 loss 6.7666 lr_scale 0.701
+epoch 7/15 step 40/101 loss 2.0421 lr_scale 0.680
+epoch 7/15 step 60/101 loss 20.2265 lr_scale 0.660
+epoch 7/15 step 80/101 loss 10.0284 lr_scale 0.639
+epoch 7/15 step 100/101 loss 7.4515 lr_scale 0.617
+[epoch 7/15] train_loss=10.5184 val_loss=3.3828 val_macro_f1_4=0.2143 val_macro_f1=0.3100 val_acc=0.0116 per_class_f1={'c1': 0.8571, 'c2': 1.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.56s)
+epoch 8/15 step 20/101 loss 11.5762 lr_scale 0.595
+epoch 8/15 step 40/101 loss 12.1318 lr_scale 0.573
+epoch 8/15 step 60/101 loss 13.2004 lr_scale 0.551
+epoch 8/15 step 80/101 loss 13.8183 lr_scale 0.529
+epoch 8/15 step 100/101 loss 17.4606 lr_scale 0.507
+[epoch 8/15] train_loss=10.4241 val_loss=3.2907 val_macro_f1_4=0.3281 val_macro_f1=0.2192 val_acc=0.0276 per_class_f1={'c1': 0.8235, 'c2': 0.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.003, 'c6_no_defect': 0.4889} (7.48s)
+epoch 9/15 step 20/101 loss 6.9271 lr_scale 0.484
+epoch 9/15 step 40/101 loss 7.2736 lr_scale 0.462
+epoch 9/15 step 60/101 loss 21.8645 lr_scale 0.440
+epoch 9/15 step 80/101 loss 7.2676 lr_scale 0.419
+epoch 9/15 step 100/101 loss 8.2111 lr_scale 0.397
+[epoch 9/15] train_loss=10.5276 val_loss=3.3270 val_macro_f1_4=0.2000 val_macro_f1=0.3005 val_acc=0.0116 per_class_f1={'c1': 0.8, 'c2': 1.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.58s)
+epoch 10/15 step 20/101 loss 11.1867 lr_scale 0.375
+epoch 10/15 step 40/101 loss 11.5795 lr_scale 0.354
+epoch 10/15 step 60/101 loss 12.5374 lr_scale 0.333
+epoch 10/15 step 80/101 loss 9.8182 lr_scale 0.312
+epoch 10/15 step 100/101 loss 1.8820 lr_scale 0.292
+[epoch 10/15] train_loss=10.6516 val_loss=3.3190 val_macro_f1_4=0.1875 val_macro_f1=0.1255 val_acc=0.0102 per_class_f1={'c1': 0.75, 'c2': 0.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.57s)
+epoch 11/15 step 20/101 loss 7.1083 lr_scale 0.272
+epoch 11/15 step 40/101 loss 5.4563 lr_scale 0.252
+epoch 11/15 step 60/101 loss 17.3644 lr_scale 0.234
+epoch 11/15 step 80/101 loss 0.9673 lr_scale 0.216
+epoch 11/15 step 100/101 loss 8.6745 lr_scale 0.198
+[epoch 11/15] train_loss=10.3904 val_loss=3.3355 val_macro_f1_4=0.2143 val_macro_f1=0.3100 val_acc=0.0116 per_class_f1={'c1': 0.8571, 'c2': 1.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.51s)
+epoch 12/15 step 20/101 loss 6.1155 lr_scale 0.180
+epoch 12/15 step 40/101 loss 15.4407 lr_scale 0.164
+epoch 12/15 step 60/101 loss 4.5410 lr_scale 0.148
+epoch 12/15 step 80/101 loss 7.4248 lr_scale 0.134
+epoch 12/15 step 100/101 loss 7.5998 lr_scale 0.119
+[epoch 12/15] train_loss=10.5322 val_loss=3.3068 val_macro_f1_4=0.2000 val_macro_f1=0.1338 val_acc=0.0102 per_class_f1={'c1': 0.8, 'c2': 0.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.46s)
+epoch 13/15 step 20/101 loss 5.9399 lr_scale 0.105
+epoch 13/15 step 40/101 loss 7.6372 lr_scale 0.093
+epoch 13/15 step 60/101 loss 13.1948 lr_scale 0.081
+epoch 13/15 step 80/101 loss 7.6243 lr_scale 0.070
+epoch 13/15 step 100/101 loss 8.9186 lr_scale 0.060
+[epoch 13/15] train_loss=10.4642 val_loss=3.3201 val_macro_f1_4=0.2000 val_macro_f1=0.1338 val_acc=0.0102 per_class_f1={'c1': 0.8, 'c2': 0.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.6s)
+epoch 14/15 step 20/101 loss 10.3381 lr_scale 0.050
+epoch 14/15 step 40/101 loss 11.1314 lr_scale 0.042
+epoch 14/15 step 60/101 loss 9.3866 lr_scale 0.035
+epoch 14/15 step 80/101 loss 9.8114 lr_scale 0.028
+epoch 14/15 step 100/101 loss 8.1895 lr_scale 0.023
+[epoch 14/15] train_loss=10.4254 val_loss=3.3181 val_macro_f1_4=0.2000 val_macro_f1=0.1338 val_acc=0.0102 per_class_f1={'c1': 0.8, 'c2': 0.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.49s)
+epoch 15/15 step 20/101 loss 11.5584 lr_scale 0.018
+epoch 15/15 step 40/101 loss 5.5700 lr_scale 0.015
+epoch 15/15 step 60/101 loss 1.9926 lr_scale 0.012
+epoch 15/15 step 80/101 loss 17.9225 lr_scale 0.011
+epoch 15/15 step 100/101 loss 8.1945 lr_scale 0.010
+[epoch 15/15] train_loss=11.0078 val_loss=3.3107 val_macro_f1_4=0.2000 val_macro_f1=0.1338 val_acc=0.0102 per_class_f1={'c1': 0.8, 'c2': 0.0, 'c3': 0.0, 'c4': 0.0, 'c5': 0.0029, 'c6_no_defect': 0.0} (7.53s)
+best val macro_f1_4=0.3304 (val macro_f1=0.3875) at epoch 5; wrote results/teacher_dinov2_224/metrics.json

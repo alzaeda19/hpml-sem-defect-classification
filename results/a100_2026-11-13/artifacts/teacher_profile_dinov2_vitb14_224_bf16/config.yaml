@@ -1,0 +1,12 @@
+model: dinov2_vitb14
+checkpoint: results/teacher_dinov2_224/best.pt
+num_classes: 6
+batch_size: 32
+img_size: 224
+steps: 50
+warmup: 10
+dtype: bf16
+device: auto
+no_pretrained: false
+out: results/teacher_profile_dinov2_vitb14_224_bf16
+seed: 42
