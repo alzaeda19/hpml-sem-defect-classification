@@ -7,7 +7,7 @@ checkpoints stay on the cluster (`/scratch/sg9469/hpml-sem-defect-classification
 
 | | |
 | --- | --- |
-| Code | commit `529fb59` (branch `sharvin/hpc-pipeline`); `git_dirty: true` in provenance comes from untracked files in the clone (preflight reports no uncommitted tracked changes) |
+| Code | commit `529fb59` as recorded in the logs and provenance files; after a history rewrite that changed only commit messages, the identical code is commit `cc08f84` on branch `sharvin/hpc-pipeline`. `git_dirty: true` in provenance comes from untracked files in the clone (preflight reports no uncommitted tracked changes) |
 | Hardware | NVIDIA A100-SXM4-40GB, node `b-19-11`, partition `c12m85-a100-1`, Slurm job 30900, driver 610.43.02 |
 | Software | Python 3.11.18 (uv), torch 2.15.0+cu132, timm 1.0.31, onnxruntime 1.31.1, no TensorRT |
 | Data | Carinthia, md5 and 4,591 rows verified; CSV sha256 matches `splits/carinthia_seed42.json`; validation split (688 images) only, test split never read (`test_evaluated: false`) |
