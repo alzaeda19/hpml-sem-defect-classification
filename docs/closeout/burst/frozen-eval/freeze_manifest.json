@@ -1,0 +1,17 @@
+{
+  "schema": 1,
+  "status": "draft",
+  "freeze_utc": null,
+  "approved_by": "",
+  "test_unseen_attestation": false,
+  "split_sha256": "4431a2848ce6ddc8ba2243e40aab3286d0cf0f07cd1708160dd978f331f2b05d",
+  "dataset_csv_sha256": "040ea33ca45fc9dcd74fde2e811b1b576879d00afd1ba4383dc9dc01b0328905",
+  "include_kd_ablation": true,
+  "deployment_candidate": "",
+  "validation_decision": "",
+  "flashattention_scope": "",
+  "quantization_disposition": "pending_core_validation",
+  "quantization_exclusion_reason": "",
+  "quant_candidates": [],
+  "bundle_sha256": {}
+}
