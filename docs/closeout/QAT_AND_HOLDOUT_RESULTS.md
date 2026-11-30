@@ -29,5 +29,5 @@ Al-Zayed Al-Hassan approved the frozen compiled CE FP32 batch-1 candidate and sc
 
 The candidate's primary four-class F1 drop from the teacher was 0.294039 percentage points, within the predeclared 1-point limit. Compiled versus eager CE batch 1: 688/688 labels matched, maximum absolute logit difference 0.00012207, within 0.001. Class supports were 8/1/601/43/1/34. The six-class advantage is sensitive to one c5 example, which the CE candidate got right and the teacher missed. INT8 was excluded before freeze and has no held-out score.
 
-- [43321 archive](../../sem-qat-43321-evidence.tar.gz), SHA-256 `da109fd654827b3d5879227ad18b0bfe0a7fcfa13a12948b2b2d705ff4730030`.
-- [43337 archive](../../sem-holdout-43337-evidence.tar.gz), SHA-256 `eff35f7d9bd8f27e7ec7d27730a591a2916c37f78686b0a6d8e323cbba24209f`.
+- [43321 archive](evidence/sem-qat-43321-evidence.tar.gz), SHA-256 `da109fd654827b3d5879227ad18b0bfe0a7fcfa13a12948b2b2d705ff4730030`.
+- [43337 archive](evidence/sem-holdout-43337-evidence.tar.gz), SHA-256 `eff35f7d9bd8f27e7ec7d27730a591a2916c37f78686b0a6d8e323cbba24209f`.
