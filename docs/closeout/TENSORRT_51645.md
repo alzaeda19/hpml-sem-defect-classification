@@ -30,7 +30,7 @@ There were 47 FP32-to-INT8 reformats at each batch. The other reformats changed 
 
 TensorRT job 48994 first reported an unsupported format at the head weight quantizer. Job 50573 used a static scale for that head and first reported the same error at a block convolution. The successful graph stores all 82 verified per-channel weight scales as initializers. On the full validation split, its CPU ONNX logits exactly matched the original Q/DQ graph on 688 images. The original CPU Q/DQ export matched PyTorch QAT on 686/688 top-1 predictions and failed strict logit parity (maximum absolute difference 8.130293, tolerance 0.001). The same-weights FP32 ONNX comparator passed the 64-image real validation check and dynamic-batch check. Its two-image synthetic stress test exceeded the absolute tolerance.
 
-Job 51645 timed inference on random inputs. It establishes GPU placement and performance. GPU engine prediction parity on real validation images remains open. There is no INT8 held-out result. The frozen test is closed.
+Job 51645 timed inference on random inputs. It establishes GPU placement and performance. [Job 53287](VALIDATION_53287.md) subsequently tested these saved engines on 688 validation images. FP32 passed strict parity. Q/DQ matched 687/688 trained QAT predictions at both batch sizes and exceeded the logit tolerance. There is no INT8 held-out result. The frozen test is closed.
 
 ## Evidence
 
