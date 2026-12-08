@@ -14,6 +14,8 @@ Each arm completed 300 A100 training steps with VAL-only selection. The QAT arm 
 
 Trained QAT recovered four-class quality versus step zero, but it missed the sole c5 validation example and lost about 16.68 points of six-class macro-F1 versus the control. The Q/DQ export passed signed-zero structure (328 nodes) but failed its own parity gate (686/688 agreement; max absolute difference 8.130293 vs 0.001). These are trained QAT and export-diagnostic results, not a deployable INT8 candidate.
 
+Job 51645 subsequently confirmed mixed-precision GPU execution using the same trained weights. Storing all 82 weight scales as constants preserved these Q/DQ CPU validation outputs exactly. The PyTorch parity failure above still applies. [TensorRT diagnostic and raw evidence](TENSORRT_51645.md)
+
 ## Frozen one-shot holdout (43337)
 
 Al-Zayed Al-Hassan approved the frozen compiled CE FP32 batch-1 candidate and scope before the holdout. The approved manifest, opening receipt, and summary share the exact SHA-256. No thresholds or models were changed after the test opening. Timings were not remeasured.
