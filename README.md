@@ -19,11 +19,43 @@ We compared a DINOv2 teacher with EfficientNet students trained with cross-entro
 
 The holdout evaluated only the predeclared configurations. One validation and one test example support class c5 in their respective splits, so rare-class estimates should not be generalized. The frozen held-out decision applies to compiled FP32 CE. The INT8 and teacher attention follow-ups used validation only.
 
+## Final milestone status
+
+| Milestone | Status | Evidence |
+|---|---|---|
+| Carinthia data and seed-42 split | Complete for the recorded experiments; limited rare-class support remains. | [Data notes](docs/DATASET_NOTES.md), [split](splits/carinthia_seed42.json) |
+| Teacher and CE/KD student baselines | Complete for the measured checkpoints. | Training job 41659 and matched A100 benchmark 43136 |
+| Compile and freeze the batch-one deployment candidate | Complete. The frozen test met the one-point four-class macro-F1 target. | Jobs 43186, 43201, 43209 and 43337 |
+| Diagnose PTQ, train QAT and evaluate TensorRT | Experiments complete; INT8 stayed diagnostic and did not pass strict parity. | Jobs 43287 and 43321; [TensorRT timings](docs/closeout/TENSORRT_51645.md), [validation](docs/closeout/VALIDATION_53287.md) |
+| Profile teacher attention | Complete at batch one and 224 pixels; the reported speedup is against forced BF16 math. | [Job 53287](docs/closeout/VALIDATION_53287.md) |
+| Verify end-to-end inspection readiness | Not evaluated. The study measures model-forward performance, not a deployed inspection system. | [Performance methodology](docs/BENCH_PROTOCOL.md) |
+
 ## Reproduction
 
 Use revision `7b8a6aa406ed56c7f135c949b35459073794f64e` for the measured implementation, with the authorized Carinthia dataset, pinned seed-42 split, and job 41659 checkpoints. The closeout evidence bundles contain job logs, model/manifest receipts, and raw metric records. The [closeout evidence and Burst launchers](docs/closeout/) are archived with the [presentation](docs/closeout/SEM_Project_Presentation.pdf). Keep the opened held-out partition out of tuning; use validation for follow-on checks.
 
 Job 51645 compared fixed-shape FP32 and Q/DQ engines built from the same job 43321 QAT checkpoint. The timed layer profiles confirm INT8 execution in all 81 convolutions and the classifier matrix multiply at each batch size. Pooling used FP32. Storing all 82 weight scales as constants preserved CPU ONNX logits on all 688 validation images. Job 53287 evaluated the saved engines on real SEM images. The Q/DQ engine retained 682/688 correct predictions, compared with 683/688 for trained PyTorch QAT. The throughput difference is from one paired run.
+
+### Run the matched eager and compiled benchmark
+
+On a CUDA compute node, check out the measured revision and install the package in the active environment. Run from the repository root. Replace the checkpoint path with the authorized CE student checkpoint from job 41659. These examples time synthetic model inputs and do not open the held-out split.
+
+```bash
+git checkout 7b8a6aa406ed56c7f135c949b35459073794f64e
+python -m pip install -e ".[export,dev]"
+export CE_CKPT=/absolute/path/to/semdefect_diag_20261123_seed42_j41659_student_ce/best.pt
+test -r "$CE_CKPT" || { echo "Set CE_CKPT to the job 41659 CE checkpoint."; exit 1; }
+
+for backend in eager compile; do
+  python -m semdefect.bench.harness \
+    --backend "$backend" --model-kind student --model-name efficientnet_b0 \
+    --ckpt "$CE_CKPT" --device cuda --precision fp32 --tf32 off \
+    --img-size 224 --batch-sizes 1 --warmup 20 --iters 100 \
+    --memory-scope torch_allocator --run-name "ce_b1_${backend}"
+done
+```
+
+Read `results/ce_b1_eager/bench.csv` and `results/ce_b1_compile/bench.csv` for p50, p99, throughput and allocator-scoped memory. This is an example of one matched benchmark pair; the reported results aggregate three recorded job pairs. The figure does not include compilation, preprocessing, or host-to-device transfers.
 
 ## Layout
 
@@ -51,4 +83,4 @@ pytest
 ```
 
 Read `docs/CONVENTIONS.md` before editing, `docs/DATASET_NOTES.md` before touching data, and `docs/PLAN.md`
-for milestones and the Nov 13 midpoint checkpoint.
+for the original schedule and Nov 13 midpoint checklist. The final milestone status above supersedes that historical snapshot.
