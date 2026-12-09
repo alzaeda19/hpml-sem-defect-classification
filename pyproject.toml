@@ -18,6 +18,9 @@ dependencies = [
 export = ["onnx", "onnxruntime"]
 report = ["reportlab"]
 dev = ["pytest", "reportlab"]
+demo = ["gradio", "onnxruntime"]
+figures = ["matplotlib"]
+nvml = ["nvidia-ml-py"]
 
 [build-system]
 requires = ["setuptools>=61"]

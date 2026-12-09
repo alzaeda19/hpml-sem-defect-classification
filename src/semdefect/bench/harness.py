@@ -11,7 +11,8 @@ Protocol (full text in docs/BENCH_PROTOCOL.md):
 * memory: one declared scope per run, written to the `memory_scope` column of every row
   ("nvml_process", "torch_allocator" or "not_measured_cpu", see semdefect.bench.memory);
 * `images_per_sec = batch_size / (p50 latency in seconds)`;
-* numerics: cudnn.benchmark=True, cudnn.deterministic=False, TF32 explicitly on or off
+* numerics: cudnn.benchmark on by default (`--cudnn-benchmark on|off`; `off` isolates the cuDNN
+  autotune workspace from the memory figure), cudnn.deterministic=False, TF32 explicitly on or off
   (`--tf32`, default off); all flags are recorded in bench_meta.json and provenance.json.
 
 Fail closed: a missing --ckpt / --onnx / --engine file exits 2 before anything runs; a
@@ -137,8 +138,10 @@ def _cpu_model() -> str:
 def apply_numerics(tf32: bool, cudnn_benchmark: bool = True) -> dict[str, Any]:
     """Set the benchmark numerics flags explicitly and return what is actually in effect.
 
-    Benchmarks never use deterministic cuDNN: cudnn.benchmark=True lets cuDNN autotune during
-    warmup, which is what a deployment would do. TF32 is a stated choice, never a default.
+    Benchmarks never use deterministic cuDNN. cudnn.benchmark is on by default: cuDNN autotunes during
+    warmup, which is what a deployment would do. `--cudnn-benchmark off` disables autotuning so the
+    peak-memory figure excludes autotune workspaces (memory isolation run). TF32 is a stated choice,
+    never a default.
     """
     torch.backends.cudnn.benchmark = bool(cudnn_benchmark)
     torch.backends.cudnn.deterministic = False
@@ -517,6 +520,9 @@ def build_parser() -> argparse.ArgumentParser:
                         "become 'tf32' when on")
     p.add_argument("--memory-scope", choices=SCOPES, default="auto",
                    help="auto = nvml_process if pynvml imports, else torch_allocator; CPU = not_measured_cpu")
+    p.add_argument("--cudnn-benchmark", choices=["on", "off"], default="on",
+                   help="cuDNN autotuning (default on). 'off' isolates how much of the peak memory is "
+                        "autotuner workspace rather than weights and activations; recorded in numerics")
     p.add_argument("--channels-last", action="store_true")
     p.add_argument("--compile-mode", default="default")
     p.add_argument("--providers", default=None, help="comma list for ort, e.g. CUDAExecutionProvider,CPUExecutionProvider")
@@ -586,7 +592,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     from semdefect.common.provenance import write_provenance
 
     seed_everything(args.seed, deterministic_torch=False)
-    numerics = apply_numerics(tf32=args.tf32 == "on", cudnn_benchmark=True)
+    numerics = apply_numerics(tf32=args.tf32 == "on", cudnn_benchmark=args.cudnn_benchmark == "on")
     device = args.device or ("cuda" if torch.cuda.is_available() else "cpu")
     out_dir = Path(args.results_root) / (args.run_name or f"bench_{args.backend}")
     batch_sizes = _parse_batch_sizes(args.batch_sizes)
