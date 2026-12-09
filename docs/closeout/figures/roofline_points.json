@@ -1,0 +1,42 @@
+{
+  "Teacher FP32 b64": {
+    "gflops_per_image": 43.937,
+    "intensity": 72.91,
+    "achieved_tflops": 15.968,
+    "counter": "fvcore"
+  },
+  "Teacher FP32 b1": {
+    "gflops_per_image": 43.937,
+    "intensity": 46.73,
+    "achieved_tflops": 7.885,
+    "counter": "fvcore"
+  },
+  "CE FP32 b64": {
+    "gflops_per_image": 0.796,
+    "intensity": 4.34,
+    "achieved_tflops": 3.294,
+    "counter": "fvcore"
+  },
+  "CE FP32 b1": {
+    "gflops_per_image": 0.796,
+    "intensity": 3.99,
+    "achieved_tflops": 0.092,
+    "counter": "fvcore"
+  },
+  "CE BF16 b64": {
+    "gflops_per_image": 0.796,
+    "intensity": 8.68,
+    "achieved_tflops": 3.976,
+    "counter": "fvcore"
+  },
+  "TRT FP32 b64": {
+    "intensity": 4.34,
+    "achieved_tflops": 5.207,
+    "bytes_note": "eager upper-bound byte estimate; fused engines move fewer bytes"
+  },
+  "TRT INT8 b64": {
+    "intensity": 17.36,
+    "achieved_tflops": 5.29,
+    "bytes_note": "eager upper-bound byte estimate; fused engines move fewer bytes"
+  }
+}

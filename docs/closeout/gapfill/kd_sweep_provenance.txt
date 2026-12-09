@@ -1,0 +1,4 @@
+3b466d159eaef45301b038685ab5c758478a53eea5007ffdc67762d1ca940d0e  results/teacher_gapfill_224/best.pt
+040ea33ca45fc9dcd74fde2e811b1b576879d00afd1ba4383dc9dc01b0328905  /workspace/data/carinthia/data/carinthia.csv
+2a8db1ce2ab2c3a9fe144af1d23ac739a3379765e02d88da133807f99cef00c6  splits/carinthia_seed42.json
+2.8.0+cu128 0.23.0+cu128 1.0.32 12.8 NVIDIA A100-SXM4-80GB

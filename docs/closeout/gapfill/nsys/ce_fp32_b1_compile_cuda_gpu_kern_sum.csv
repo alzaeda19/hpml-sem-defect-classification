@@ -1,0 +1,127 @@
+Time (%),Total Time (ns),Instances,Avg (ns),Med (ns),Min (ns),Max (ns),StdDev (ns),Name
+28.2,595722555,85376,6977.6,7424.0,4832,9440,1172.9,"void implicit_convolve_sgemm<float, float, (int)128, (int)6, (int)7, (int)3, (int)3, (int)5, (int)1, (bool)0, (bool)1, (bool)1>(int, int, int, const T1 *, int, T2 *, const T1 *, kernel_conv_params, unsigned long long, int, float, float, int, const T2 *, const T2 *, bool, bool, int, int)"
+19.0,400919875,16890,23737.1,23200.0,19807,30240,1631.8,"void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<int>, std::array<char *, (unsigned long)1>>(int, T2, T3)"
+8.0,169052030,69000,2450.0,2464.0,1920,11552,257.8,"void cudnn::engines_precompiled::nhwcToNchwKernel<float, float, float, (bool)1, (bool)0, (cudnnKernelDataType_t)0>(cudnn::engines_precompiled::nhwc2nchw_params_t<T3>, const T1 *, T2 *)"
+4.5,94169719,11130,8460.9,8800.0,6144,217631,5227.8,"void convolve_common_engine_float_NHWC<float, float, (int)128, (int)6, (int)7, (int)3, (int)3, (int)5, (bool)1, (bool)0, (bool)0, (bool)0, (bool)0>(int, int, int, const T1 *, const T1 *, int, T2 *, conv_kernel_common_params, unsigned long long, unsigned long, float, float, bool, const T2 *, const T2 *, bool, bool)"
+3.9,83444453,11076,7533.8,7456.0,3552,157760,4527.8,"void precomputed_convolve_sgemm<float, (int)128, (int)6, (int)7, (int)3, (int)3, (int)5, (int)1, (bool)0>(int, int, int, const T1 *, int, T1 *, const T1 *, kernel_conv_params, unsigned long long, int, float, float, int, bool, bool, const T1 *, const T1 *, int *)"
+3.8,81081268,12155,6670.6,5184.0,4128,83296,7489.7,"void convolve_common_engine_float_NHWC<float, float, (int)128, (int)5, (int)5, (int)3, (int)3, (int)3, (bool)1, (bool)0, (bool)0, (bool)0, (bool)0>(int, int, int, const T1 *, const T1 *, int, T2 *, conv_kernel_common_params, unsigned long long, unsigned long, float, float, bool, const T2 *, const T2 *, bool, bool)"
+3.1,65576709,11322,5792.0,4864.0,3424,76864,8435.6,"void precomputed_convolve_sgemm<float, (int)1024, (int)5, (int)5, (int)4, (int)3, (int)3, (int)1, (bool)0>(int, int, int, const T1 *, int, T1 *, const T1 *, kernel_conv_params, unsigned long long, int, float, float, int, bool, bool, const T1 *, const T1 *, int *)"
+2.7,57992806,23650,2452.1,2400.0,2016,8032,252.6,"void cudnn::engines_precompiled::nchwToNhwcKernel<float, float, float, (bool)0, (bool)1, (cudnnKernelDataType_t)0>(cudnn::engines_precompiled::nchw2nhwc_params_t<T3>, const T1 *, T2 *)"
+2.4,49814120,16576,3005.2,2880.0,2656,3616,258.5,"void gemmk1_kernel<int, float2, (int)256, (int)5, (bool)0, (bool)0, (bool)1, (bool)0, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2, (int)0>(cublasGemmk1Params<T2, T9, T10, T11, T12, biasType<T11::value_type, T12>::type>)"
+2.3,49480668,11526,4293.0,4256.0,3872,39872,762.9,"void fft2d_r2c_32x32<float, (bool)0, (unsigned int)1, (bool)0>(float2 *, const T1 *, int, int, int, int, int, int, int, int, int, cudnn::reduced_divisor, bool, int2, int, int)"
+1.9,39634149,10176,3894.9,3872.0,3520,4864,188.2,"void fft2d_c2r_32x32<float, (bool)0, (bool)0, (unsigned int)1, (bool)0, (bool)0>(T1 *, const float2 *, int, int, int, int, int, int, int, int, int, float, float, cudnn::reduced_divisor, bool, T1 *, T1 *, int2, cudnnActivationStruct, int, int)"
+1.8,38109447,22398,1701.5,1824.0,1376,2752,218.4,"void cudnn::cnn::kern_precompute_indices<(bool)0>(int *, int, int, int, int, int)"
+1.7,35984716,11236,3202.6,2816.0,2623,377279,8091.5,"void fft2d_r2c_16x16<float>(float2 *, const T1 *, int, int, int, int, int, int, int, int)"
+1.6,34247431,7974,4294.9,4320.0,3552,15936,453.6,"void fft2d_r2c_32x32<float, (bool)0, (unsigned int)0, (bool)0>(float2 *, const T1 *, int, int, int, int, int, int, int, int, int, cudnn::reduced_divisor, bool, int2, int, int)"
+1.3,27235127,6176,4409.8,4256.0,3456,10272,916.6,"void fft2d_c2r_32x32<float, (bool)1, (bool)0, (unsigned int)0, (bool)0, (bool)0>(T1 *, const float2 *, int, int, int, int, int, int, int, int, int, float, float, cudnn::reduced_divisor, bool, T1 *, T1 *, int2, cudnnActivationStruct, int, int)"
+1.1,23857132,8704,2740.9,2528.0,2303,15296,1180.8,"void gemmk1_kernel<int, float2, (int)256, (int)5, (bool)1, (bool)0, (bool)0, (bool)0, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2, (int)0>(cublasGemmk1Params<T2, T9, T10, T11, T12, biasType<T11::value_type, T12>::type>)"
+1.1,23191745,3616,6413.6,6368.0,5951,9664,522.5,_5x_cudnn_ampere_scudnn_winograd_128x128_ldg1_ldg4_relu_tile148n_nt_v1
+1.1,22405129,169,132574.7,40576.0,9856,938238,224474.8,"void cudnn::cnn::conv2d_grouped_direct_kernel<(bool)0, (bool)1, (bool)0, (bool)1, (bool)0, (bool)0, (int)0, (int)0, int, float, float, float, float, float, float>(cudnn::cnn::GroupedDirectFpropParams, const T11 *, const T13 *, T12 *, T14, T14, const T14 *, const T14 *, const T12 *, const T15 *, cudnnActivationStruct)"
+1.1,22404893,6720,3334.1,3328.0,2976,3872,174.3,"void fft2d_r2c_32x32<float, (bool)0, (unsigned int)5, (bool)1>(float2 *, const T1 *, int, int, int, int, int, int, int, int, int, cudnn::reduced_divisor, bool, int2, int, int)"
+1.0,21759737,5618,3873.2,3776.0,3232,7584,478.0,"void fft2d_c2r_16x16<float, (bool)0>(T1 *, float2 *, int, int, int, int, int, int, int, int, int, int, float, float, int, cudnnActivationStruct, T1 *, T1 *)"
+1.0,20082940,8702,2307.9,1984.0,1599,305567,7478.9,"void flip_filter<float, float>(T2 *, const T1 *, int, int, int, int)"
+0.8,17433581,4290,4063.8,4064.0,3584,10912,360.8,"void fft2d_r2c_32x32<float, (bool)0, (unsigned int)1, (bool)1>(float2 *, const T1 *, int, int, int, int, int, int, int, int, int, cudnn::reduced_divisor, bool, int2, int, int)"
+0.7,14224320,684,20795.8,8192.0,3456,58656,16788.6,"void implicit_convolve_sgemm<float, float, (int)128, (int)5, (int)5, (int)3, (int)3, (int)3, (int)1, (bool)0, (bool)0, (bool)1>(int, int, int, const T1 *, int, T2 *, const T1 *, kernel_conv_params, unsigned long long, int, float, float, int, const T2 *, const T2 *, bool, bool, int, int)"
+0.7,13992101,3142,4453.2,4512.0,3776,9408,430.4,"void fft2d_c2r_32x32<float, (bool)0, (bool)0, (unsigned int)0, (bool)0, (bool)0>(T1 *, const float2 *, int, int, int, int, int, int, int, int, int, float, float, cudnn::reduced_divisor, bool, T1 *, T1 *, int2, cudnnActivationStruct, int, int)"
+0.4,9127078,2784,3278.4,3407.5,2912,3904,187.2,"void fft2d_r2c_32x32<float, (bool)0, (unsigned int)5, (bool)0>(float2 *, const T1 *, int, int, int, int, int, int, int, int, int, cudnn::reduced_divisor, bool, int2, int, int)"
+0.4,8652426,3616,2392.8,2368.0,2176,3328,176.4,"void cudnn::winograd::generateWinogradTilesKernel<(int)0, float, float>(cudnn::winograd::GenerateWinogradTilesParams<T2, T3>)"
+0.3,5615118,1086,5170.5,4223.0,4032,122752,7042.3,"void internal::region_transform_ABC_val<int, (int)32, (int)32, (bool)0, internal::TransformParamsABC<float2, internal::TiledMatrixStridedBatch<internal::RawData<const float2, int>, internal::Tile_Col<int, (int)32>>, internal::TiledMatrixStridedBatch<internal::RawData<const float2, int>, internal::Tile_Col<int, (int)32>>, internal::TiledMatrixStridedBatch<internal::RawData<float2, int>, internal::Tile_Col<int, (int)32>>>>(T5, T5::Math, T5::Math)"
+0.2,3959316,588,6733.5,6176.0,5568,61152,5018.8,"void fft2d_r2c_64x64<float>(float2 *, const T1 *, int, int, int, int, int, int, int, int)"
+0.2,3662840,261,14033.9,4128.0,3232,297471,40158.3,"void cudnn::cnn::conv2d_grouped_direct_kernel<(bool)0, (bool)1, (bool)0, (bool)0, (bool)0, (bool)0, (int)0, (int)0, int, float, float, float, float, float, float>(cudnn::cnn::GroupedDirectFpropParams, const T11 *, const T13 *, T12 *, T14, T14, const T14 *, const T14 *, const T12 *, const T15 *, cudnnActivationStruct)"
+0.2,3487318,639,5457.5,5152.0,3328,7936,1363.4,conv2d_c1_k1_nhwc
+0.2,3472185,230,15096.5,13984.0,7551,78112,8943.0,"void fft1d_r2c_32<float, float, float2, (bool)1, (bool)0>(T3 *, const T1 *, int, int3, int3, int2, int2)"
+0.2,3470902,66,52589.4,34047.5,8800,171583,48859.4,_5x_cudnn_ampere_scudnn_128x32_relu_small_nn_v1
+0.2,3252792,66,49284.7,31551.5,9664,153568,43106.2,_5x_cudnn_ampere_scudnn_128x64_relu_medium_nn_v1
+0.1,2478744,40,61968.6,37856.0,8288,195327,62964.9,ampere_gcgemm_64x64_nt
+0.1,2453789,241,10181.7,7392.0,3616,173472,18590.3,"void implicit_convolve_sgemm<float, float, (int)128, (int)6, (int)7, (int)3, (int)3, (int)5, (int)1, (bool)0, (bool)0, (bool)1>(int, int, int, const T1 *, int, T2 *, const T1 *, kernel_conv_params, unsigned long long, int, float, float, int, const T2 *, const T2 *, bool, bool, int, int)"
+0.1,2378489,294,8090.1,8160.0,7712,11680,361.0,"void fft2d_c2r_64x64<float, (bool)0>(T1 *, float2 *, int, int, int, int, int, int, int, int, int, int, float, float, int, cudnnActivationStruct, T1 *, T1 *)"
+0.1,2221532,248,8957.8,7520.0,3808,22656,3456.7,"void fft1d_r2c_32<float, float, float2, (bool)0, (bool)0>(T3 *, const T1 *, int, int3, int3, int2, int2)"
+0.1,1828311,253,7226.5,7424.0,5920,7904,555.7,triton_poi_fused__native_batch_norm_legit_no_training_silu_9
+0.1,1826491,136,13430.1,10176.0,9376,153023,18172.5,"void DSE::regular_fft_pad<(int)0, (int)1, (int)128, (int)16, (int)32, (int)1, float, float, float2>(T9 *, T7 *, int, int3, int3, int, int3, int3, int, int, int, int, int, bool)"
+0.1,1380603,294,4695.9,4864.0,3776,5344,539.6,triton_poi_fused__native_batch_norm_legit_no_training_silu_16
+0.1,1362234,184,7403.4,7744.0,3104,8064,1049.8,"std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, float2, float2, float2, float2, (bool)0, (bool)1, (bool)0, (bool)0, (int)7, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2>>(T13)"
+0.1,1184956,32,37029.9,25424.0,4480,261663,60291.0,"std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, float2, float2, float2, float2, (bool)0, (bool)1, (bool)1, (bool)0, (int)5, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2>>(T13)"
+0.1,1147355,253,4535.0,4576.0,3648,5088,396.8,triton_poi_fused_convolution_mean_mul_sigmoid_silu_21
+0.1,1132800,335,3381.5,3296.0,3168,3872,165.1,triton_poi_fused__native_batch_norm_legit_no_training_silu_48
+0.1,1104732,376,2938.1,2944.0,2784,3424,70.1,triton_poi_fused__native_batch_norm_legit_no_training_silu_59
+0.1,1103064,335,3292.7,3232.0,2911,4224,273.9,triton_poi_fused__native_batch_norm_legit_no_training_41
+0.1,1078875,253,4264.3,4352.0,3616,4768,271.0,triton_poi_fused__native_batch_norm_legit_no_training_17
+0.1,1078751,376,2869.0,2912.0,2624,3424,143.1,triton_poi_fused_convolution_mean_mul_sigmoid_silu_63
+0.1,1069724,335,3193.2,3136.0,2880,3616,183.2,triton_poi_fused__native_batch_norm_legit_no_training_silu_40
+0.1,1068350,376,2841.4,2848.0,2656,3168,84.9,triton_poi_fused__native_batch_norm_legit_no_training_60
+0.1,1063357,68,15637.6,15359.5,14752,24928,1652.8,"void DSE::regular_fft_clip<(int)1, (int)2, (int)128, (int)16, (int)32, (int)1, float, float, float2>(T7 *, T9 *, int, int3, int3, int, int3, int3, int, int, int, int, int, float, float, bool, int, cudnnActivationStruct, T7 *, T7 *)"
+0.0,1056252,253,4174.9,4256.0,3520,4576,254.5,triton_poi_fused__native_batch_norm_legit_no_training_silu_2
+0.0,1042590,253,4120.9,4192.0,3360,4608,336.1,triton_poi_fused_convolution_mean_mul_sigmoid_silu_7
+0.0,1041854,253,4118.0,4224.0,3264,4544,361.4,triton_poi_fused_convolution_mean_mul_sigmoid_silu_14
+0.0,1037019,294,3527.3,3519.5,3040,4160,312.9,triton_poi_fused__native_batch_norm_legit_no_training_49
+0.0,1012221,253,4000.9,4128.0,3232,4672,312.6,triton_poi_fused__native_batch_norm_legit_no_training_3
+0.0,1011616,253,3998.5,3648.0,2400,5344,888.8,triton_poi_fused__native_batch_norm_legit_no_training_add_22
+0.0,1003198,14,71657.0,54640.0,35936,165792,43366.2,"std::enable_if<T7, void>::type internal::gemvx::kernel<int, int, float2, float2, float2, float2, (bool)1, (bool)1, (bool)1, (bool)0, (int)5, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2>>(T13)"
+0.0,994045,335,2967.3,2976.0,2816,3360,78.8,triton_poi_fused_convolution_mean_mul_sigmoid_silu_45
+0.0,992057,294,3374.3,3392.0,3136,3712,131.8,triton_poi_fused__native_batch_norm_legit_no_training_silu_28
+0.0,984701,10,98470.1,85760.0,3712,248607,96862.6,"std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, float2, float2, float2, float2, (bool)0, (bool)1, (bool)1, (bool)0, (int)6, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2>>(T13)"
+0.0,970303,253,3835.2,3904.0,3072,4320,328.0,triton_poi_fused__native_batch_norm_legit_no_training_10
+0.0,964795,136,7094.1,4256.0,4128,126784,15668.7,"void DSE::vector_fft<(int)0, (int)1, (int)128, (int)8, (int)8, (int)1, float, float, float2>(T9 *, T9 *, int, int3, int3)"
+0.0,943358,294,3208.7,3200.0,2912,3648,148.1,triton_poi_fused_convolution_mean_mul_sigmoid_silu_53
+0.0,933469,248,3764.0,3648.0,3104,7584,388.8,"void fft1d_c2r_32<float2, float, float, (bool)0, (bool)1, (bool)0, (bool)0>(T3 *, const T1 *, int, int3, int3, int2, int, cudnnActivationStruct, T2, T2, T3 *, T3 *)"
+0.0,905660,123,7363.1,7392.0,7264,7456,53.6,triton_red_fused_mean_silu_42
+0.0,882207,335,2633.5,2688.0,2240,3168,217.0,triton_poi_fused__native_batch_norm_legit_no_training_add_64
+0.0,876669,251,3492.7,3520.0,2751,4000,328.7,"void dot_kernel<float, (int)128, (int)0, cublasDotParams<cublasGemvTensorStridedBatched<const float>, cublasGemvTensorStridedBatched<float>>>(T4)"
+0.0,845728,253,3342.8,3296.0,3136,3808,99.6,triton_poi_fused_convolution_mean_mul_sigmoid_silu_33
+0.0,821214,253,3245.9,3296.0,2752,3616,198.0,triton_poi_fused__native_batch_norm_legit_no_training_8
+0.0,816445,253,3227.1,3136.0,2944,3808,191.1,triton_poi_fused__native_batch_norm_legit_no_training_29
+0.0,813536,253,3215.6,3168.0,2496,3808,344.1,triton_poi_fused__native_batch_norm_legit_no_training_15
+0.0,813471,294,2766.9,2816.0,2336,3296,247.6,triton_poi_fused__native_batch_norm_legit_no_training_add_54
+0.0,785247,251,3128.5,3264.0,2496,3520,270.3,"void reduce_1Block_kernel<float, (int)128, (int)7, cublasGemvTensorStridedBatched<float>, cublasGemvTensorStridedBatched<const float>, cublasGemvTensorStridedBatched<float>>(const T1 *, T1, T4, int, const T1 *, T1, T5, T6, cublasPointerMode_t, cublasLtEpilogue_t, cublasGemvTensorStridedBatched<const biasType<T6::value_type, T1>::type>)"
+0.0,780062,294,2653.3,2720.0,2016,3200,278.4,triton_poi_fused__native_batch_norm_legit_no_training_add_46
+0.0,750462,253,2966.3,3008.0,2496,3360,168.3,triton_poi_fused__native_batch_norm_legit_no_training_add_34
+0.0,745692,253,2947.4,2880.0,2720,3264,111.0,triton_poi_fused_convolution_mean_mul_sigmoid_silu_26
+0.0,722590,253,2856.1,2688.0,2624,3328,227.0,triton_poi_fused__native_batch_norm_legit_no_training_23
+0.0,718047,253,2838.1,2784.0,2528,3168,111.1,triton_poi_fused__native_batch_norm_legit_no_training_35
+0.0,715999,253,2830.0,2816.0,2592,3200,88.4,triton_poi_fused_convolution_mean_mul_sigmoid_silu_38
+0.0,710044,253,2806.5,2816.0,2560,3200,94.3,triton_poi_fused__native_batch_norm_legit_no_training_66
+0.0,678303,253,2681.0,2688.0,2496,3040,73.0,triton_poi_fused__native_batch_norm_legit_no_training_55
+0.0,654303,253,2586.2,2592.0,2432,2880,73.8,triton_poi_fused_convolution_mean_mul_sigmoid_silu_57
+0.0,641695,253,2536.3,2528.0,2336,3072,80.3,triton_poi_fused__native_batch_norm_legit_no_training_47
+0.0,640799,253,2532.8,2528.0,2368,2816,78.8,triton_poi_fused__native_batch_norm_legit_no_training_27
+0.0,638494,253,2523.7,2528.0,2400,2752,59.0,triton_poi_fused__native_batch_norm_legit_no_training_65
+0.0,631006,253,2494.1,2432.0,2176,2784,122.5,triton_poi_fused__native_batch_norm_legit_no_training_39
+0.0,605535,82,7384.6,7392.0,7296,7456,34.9,triton_red_fused_mean_silu_50
+0.0,577758,253,2283.6,2272.0,2176,2624,60.0,triton_poi_fused__native_batch_norm_legit_no_training_58
+0.0,513723,132,3891.8,3840.0,3488,4608,170.5,"std::enable_if<!T7, void>::type internal::gemvx::kernel<int, int, float2, float2, float2, float2, (bool)0, (bool)1, (bool)0, (bool)0, (int)6, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2>>(T13)"
+0.0,481852,164,2938.1,2944.0,2911,2976,15.9,triton_per_fused_mean_silu_61
+0.0,470813,104,4527.0,4543.5,4032,4832,104.5,"void at::native::elementwise_kernel<(int)128, (int)2, void at::native::gpu_kernel_impl_nocast<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase &)::[lambda() (instance 3)]::operator ()() const::[lambda() (instance 7)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, const T1 &)::[lambda(int) (instance 1)]>(int, T3)"
+0.0,407231,209,1948.5,2208.0,1536,2464,333.4,"void at::native::vectorized_elementwise_kernel<(int)4, at::native::FillFunctor<float>, std::array<char *, (unsigned long)1>>(int, T2, T3)"
+0.0,362496,41,8841.4,8800.0,8672,10368,248.7,triton_red_fused_mean_silu_18
+0.0,361919,104,3480.0,3456.0,3424,3648,48.2,"void at::native::<unnamed>::CatArrayBatchedCopy_alignedK_contig<at::native::<unnamed>::OpaqueType<(unsigned int)4>, unsigned int, (int)1, (int)128, (int)1, (int)16>(T1 *, at::native::<unnamed>::CatArrInputTensorMetadata<T1, T2, T4, T5>, at::native::<unnamed>::TensorSizeStride<T2, (unsigned int)4>, int, T2)"
+0.0,355967,41,8682.1,8640.0,8544,10560,301.8,triton_red_fused_mean_silu_11
+0.0,331104,41,8075.7,8032.0,8000,9760,270.1,triton_red_fused_mean_silu_4
+0.0,308831,41,7532.5,7520.0,7488,7584,22.5,triton_red_fused_mean_silu_30
+0.0,305951,68,4499.3,4160.0,4032,10720,1144.0,"void DSE::vector_fft<(int)1, (int)2, (int)128, (int)8, (int)8, (int)1, float, float, float2>(T9 *, T9 *, int, int3, int3)"
+0.0,298783,41,7287.4,7296.0,7264,7488,35.8,triton_red_fused_mean_silu_24
+0.0,292509,41,7134.4,7136.0,7104,7200,23.6,triton_red_fused_mean_silu_36
+0.0,292000,164,1780.5,1792.0,1696,2176,80.9,triton_poi_fused_convolution_mean_silu_62
+0.0,275742,132,2089.0,1856.0,1696,2976,392.2,"void cask__5x_cudnn::computeOffsetsKernel<(bool)0, (bool)0>(cask__5x_cudnn::ComputeOffsetsParams)"
+0.0,275200,123,2237.4,2240.0,2208,2304,13.3,triton_per_fused_mean_silu_43
+0.0,228928,123,1861.2,1888.0,1696,2080,91.7,triton_poi_fused_convolution_mean_silu_44
+0.0,222144,123,1806.0,1792.0,1664,2112,99.8,triton_poi_fused_convolution_mean_silu_52
+0.0,198496,16,12406.0,11328.0,8160,18720,4319.0,ampere_gcgemm_64x32_nt
+0.0,184992,82,2256.0,2256.0,2240,2272,16.1,triton_per_fused_mean_silu_51
+0.0,143328,82,1747.9,1760.0,1664,2016,72.3,triton_poi_fused_convolution_mean_silu_32
+0.0,143264,82,1747.1,1760.0,1664,2112,80.4,triton_poi_fused_convolution_mean_silu_20
+0.0,120448,41,2937.8,2944.0,2912,2976,14.7,triton_per_fused_mean_silu_67
+0.0,119712,41,2919.8,2912.0,2912,2944,13.9,triton_per_fused_mean_silu_56
+0.0,104895,41,2558.4,2496.0,2464,3552,182.6,triton_poi_fused_convolution_0
+0.0,101279,41,2470.2,2464.0,2431,2976,82.0,triton_red_fused_mean_silu_5
+0.0,97856,41,2386.7,2400.0,2368,2400,16.0,triton_per_fused_mean_silu_31
+0.0,97344,41,2374.2,2368.0,2368,2400,12.8,triton_per_fused_mean_silu_25
+0.0,95392,41,2326.6,2304.0,2304,2720,64.9,triton_per_fused_mean_silu_19
+0.0,95167,41,2321.1,2304.0,2303,2848,85.0,triton_per_fused_mean_silu_12
+0.0,84160,41,2052.7,2048.0,2016,2720,111.4,triton_poi_fused_convolution_1
+0.0,73630,41,1795.9,1824.0,1728,1856,52.2,triton_per_fused_mean_silu_37
+0.0,67872,10,6787.2,4528.0,3904,13152,3661.2,"std::enable_if<T7, void>::type internal::gemvx::kernel<int, int, float2, float2, float2, float2, (bool)1, (bool)1, (bool)1, (bool)0, (int)6, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2>>(T13)"
+0.0,67648,41,1650.0,1632.0,1600,2304,114.9,triton_poi_fused_convolution_mean_silu_13
+0.0,65408,41,1595.3,1600.0,1504,2240,115.9,triton_poi_fused_convolution_mean_silu_6
+0.0,20319,5,4063.8,3296.0,2816,8000,2214.4,"void at::native::<unnamed>::distribution_elementwise_grid_stride_kernel<float, (int)4, void at::native::templates::cuda::normal_and_transform<float, float, at::CUDAGeneratorImpl *, void at::native::templates::cuda::normal_kernel<at::CUDAGeneratorImpl *>(const at::TensorBase &, double, double, T1)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, T3, T4)::[lambda(curandStatePhilox4_32_10 *) (instance 2)], void at::native::<unnamed>::distribution_nullary_kernel<float, float, float4, at::CUDAGeneratorImpl *, void at::native::templates::cuda::normal_and_transform<float, float, at::CUDAGeneratorImpl *, void at::native::templates::cuda::normal_kernel<at::CUDAGeneratorImpl *>(const at::TensorBase &, double, double, T1)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, T3, T4)::[lambda(curandStatePhilox4_32_10 *) (instance 2)], void at::native::templates::cuda::normal_kernel<at::CUDAGeneratorImpl *>(const at::TensorBase &, double, double, T1)::[lambda() (instance 1)]::operator ()() const::[lambda() (instance 2)]::operator ()() const::[lambda(float) (instance 1)]>(at::TensorIteratorBase &, T4, const T5 &, T6)::[lambda(int, float) (instance 1)]>(long, at::PhiloxCudaState, T3, T4)"
+0.0,8736,2,4368.0,4368.0,4352,4384,22.6,"void gemv2N_kernel<int, int, float2, float2, float2, float2, (int)128, (int)2, (int)4, (int)4, (int)1, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2>>(T13)"
+0.0,7776,2,3888.0,3888.0,3776,4000,158.4,"void gemvNSP_kernel<float2, float2, float2, float2, (int)1, (int)32, (int)4, (int)1024, (bool)0, cublasGemvParamsEx<int, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<const float2>, cublasGemvTensorStridedBatched<float2>, float2>>(T10)"
