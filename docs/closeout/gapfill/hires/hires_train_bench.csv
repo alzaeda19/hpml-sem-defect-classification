@@ -1,0 +1,13 @@
+img_size,tokens,config,max_batch,batch,amp,backend,ckpt,step_ms,img_s,peak_mem_mb,flash_calls,math_calls,verified
+224,257,fp32_math,256,32,False,math,False,308.024,103.89,7568.7,0,12,True
+224,257,bf16_math,256,32,True,math,False,98.174,325.95,5853.2,0,12,True
+224,257,bf16_flash,256,32,True,flash,False,49.551,645.8,4236.1,12,0,True
+224,257,bf16_flash_ckpt,256,32,True,flash,True,63.46,504.25,1691.1,24,0,True
+518,1370,fp32_math,32,32,False,math,False,2200.892,14.54,68602.4,0,12,True
+518,1370,bf16_math,32,32,True,math,False,1121.096,28.54,59564.0,0,12,True
+518,1370,bf16_flash,128,32,True,flash,False,248.694,128.67,17282.1,12,0,True
+518,1370,bf16_flash_ckpt,256,32,True,flash,True,313.736,102.0,4277.9,24,0,True
+1022,5330,fp32_math,2,2,False,math,False,1174.909,1.7,46486.3,0,12,True
+1022,5330,bf16_math,2,2,True,math,False,930.798,2.15,44411.4,0,12,True
+1022,5330,bf16_flash,32,2,True,flash,False,105.551,18.95,5178.0,12,0,True
+1022,5330,bf16_flash_ckpt,128,2,True,flash,True,133.175,15.02,1888.8,24,0,True

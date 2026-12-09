@@ -1,0 +1,110 @@
+{
+  "label": "qat_qdq_onnx_sym",
+  "model": {
+    "path": "results/gapfill_runpod/onnx/student_qdq_qat.onnx",
+    "sha256": "fa406c4310cf792067ebe16158ece2fccabe6bfd2bd991d810cbf1674b693b77"
+  },
+  "runtime": "onnxruntime",
+  "split": "val",
+  "split_file": "splits/carinthia_seed42.json",
+  "split_sha256": "2a8db1ce2ab2c3a9fe144af1d23ac739a3379765e02d88da133807f99cef00c6",
+  "img_size": 224,
+  "accuracy": 0.9927325581395349,
+  "macro_f1": 0.815648306348819,
+  "macro_f1_4": 0.9734724595232284,
+  "weighted_f1": 0.9919407611544088,
+  "per_class": {
+    "c1": {
+      "precision": 1.0,
+      "recall": 0.875,
+      "f1": 0.9333333333333333,
+      "support": 8
+    },
+    "c2": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 1
+    },
+    "c3": {
+      "precision": 0.9933774834437086,
+      "recall": 0.9983361064891847,
+      "f1": 0.995850622406639,
+      "support": 601
+    },
+    "c4": {
+      "precision": 0.9761904761904762,
+      "recall": 0.9534883720930233,
+      "f1": 0.9647058823529412,
+      "support": 43
+    },
+    "c5": {
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "support": 1
+    },
+    "c6_no_defect": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0,
+      "support": 34
+    }
+  },
+  "confusion": [
+    [
+      7,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      1,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      600,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      2,
+      41,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      1,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      34
+    ]
+  ],
+  "n_images": 688,
+  "provider": "CPUExecutionProvider",
+  "provider_notes": [
+    "intra_op_threads=16"
+  ],
+  "device_note": "CPU execution provider: accuracy only, not evidence of GPU speed"
+}
