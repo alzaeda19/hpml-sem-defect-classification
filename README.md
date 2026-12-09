@@ -396,7 +396,7 @@ scripts/demo/       laptop CPU demo: app.py (Gradio app), wafer_ui.py (light waf
 docs/closeout/      final results, evidence bundles, figures, burst launchers, presentation
 scripts/            local helper scripts (dataset verification etc.)
 tests/              CPU-only pytest suite on synthetic data
-docs/               conventions, dataset notes, plan, briefs, midpoint report template
+docs/               conventions, dataset notes, benchmark protocol, proposal and midpoint PDFs
 results/            metrics.json / bench.csv per run (git-ignored except summaries)
 ```
 
@@ -412,5 +412,4 @@ pytest
 
 On Windows, `onnxruntime` 1.19.2 is the version verified for the demo; newer wheels failed DLL initialization on our laptop. For the ONNX Runtime CUDA benchmark on a CUDA 12 image, install `onnxruntime-gpu==1.22.0`; onnxruntime 1.32.0 expects CUDA 13 libraries and falls back to CPU.
 
-Read `docs/CONVENTIONS.md` before editing, `docs/DATASET_NOTES.md` before touching data, and `docs/PLAN.md`
-for the original schedule and Nov 13 midpoint checklist. The milestone table above supersedes that historical snapshot.
+Read `docs/CONVENTIONS.md` before editing and `docs/DATASET_NOTES.md` before touching data.

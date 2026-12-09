@@ -12,12 +12,10 @@ CSV    ?= $(DATA_ROOT)/data/carinthia.csv
 SEED   ?= 42
 SPLITS ?= splits/carinthia_seed$(SEED).json
 VERIFY_OUT ?= results/verify_dataset/report.json
-MIDPOINT_MD  ?= docs/midpoint_report_template.md
-MIDPOINT_PDF ?= results/midpoint_report.pdf
 export PYTHONPATH := src:$(PYTHONPATH)
 
 .DEFAULT_GOAL := help
-.PHONY: help test test-fast lint splits verify-data slurm-prep midpoint-pdf
+.PHONY: help test test-fast lint splits verify-data slurm-prep
 
 help: ## Show this help
 	@echo "Targets:"
@@ -57,5 +55,3 @@ slurm-prep: ## Create logs/ (needed BEFORE sbatch: #SBATCH --output=logs/... is 
 	@mkdir -p logs
 	@echo "logs/ ready. Partitions in scripts/slurm/*.sbatch are UNVERIFIED placeholders; verify with sinfo and sacctmgr first."
 
-midpoint-pdf: ## Render the midpoint checkpoint Markdown to a 2-page PDF (fails if longer)
-	$(PYTHON) scripts/make_midpoint_pdf.py --input $(MIDPOINT_MD) --output $(MIDPOINT_PDF)

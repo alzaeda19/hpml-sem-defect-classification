@@ -51,7 +51,7 @@ The CPU test suite uses synthetic data with milder imbalance and did not catch i
 Caveats: c2 and c5 have one validation image each, so their F1 is 0 or 1 and macro-F1(6) swings between 0.61 and
 0.82 across epochs; c5 (2 training images) is never learned. Train loss 0.42 is the floor for label smoothing 0.1
 over 6 classes, so the model fits the training set exactly. c6 F1 of 1.00 still needs the border-leak / saliency
-check listed in `STATUS.md`. This is a diagnostic, not the final imbalance choice (team decision pending).
+check. This is a diagnostic, not the final imbalance choice (team decision pending).
 
 ### 3. Speed (valid regardless of the collapse)
 

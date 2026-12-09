@@ -6,7 +6,7 @@
 #   bash scripts/greene/fetch_data.sh [<data_root>]
 #
 # Safe to rerun: an existing archive is re-verified instead of re-downloaded, and an existing CSV is
-# left untouched. Fails if size or md5 differ from the values recorded in STATUS.md on 2026-11-03,
+# left untouched. Fails if size or md5 differ from the values recorded in docs/DATASET_NOTES.md,
 # or if the archive contains absolute paths, '..' components or symlinks.
 set -euo pipefail
 

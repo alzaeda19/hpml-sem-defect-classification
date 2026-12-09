@@ -29,7 +29,7 @@ is never mistaken for a GPU number.
 need are committed explicitly with `git add -f results/<run_name>/metrics.json results/<run_name>/config.yaml
 results/<run_name>/bench.csv`. Never force-add checkpoints, ONNX files, engines or logs.
 
-A number may appear in `docs/midpoint_report_template.md` or the final report only if the file it came from is
+A number may appear in a report only if the file it came from is
 committed, and the report cites the path.
 
 ## Dated snapshots (committed)
@@ -38,7 +38,5 @@ Each snapshot folder keeps its logs at the top and its run directories under `ar
 
 | Folder | What | Device |
 | --- | --- | --- |
-| `synthetic_cpu_2026-11-03/` | end-to-end pipeline on the synthetic dataset | CPU |
 | `real_data_2026-11-03/` | Carinthia verify report, splits, leak probe, near-duplicate check | CPU |
-| `smoke_default_paths_2026-11-03/` | tiny real-data runs through the canonical paths | CPU |
 | `a100_2026-11-13/` | first GPU run: teacher (default config collapsed; unweighted diagnostic 0.974 val macro-F1(4)), profile, FP32 benchmark. Read its README before quoting numbers | A100 |

@@ -21,7 +21,7 @@ Consequences for the project:
    learn "border width = class 6". The data module must crop the right 4 px off every image (or mask them)
    before training and benchmarking, and the midpoint report must state this.
 2. With 8 and 4 images, classes 2 and 5 cannot be split train/val/test in any meaningful way. Macro-F1 over
-   six classes will be dominated by noise on these two. Options (decide at the team level, record in PLAN.md):
+   six classes will be dominated by noise on these two. Options (the team chose a):
    a. Report macro-F1 over all six classes AND over the four well-populated classes; use the four-class
       number for the "no more than 1 point lost" target.
    b. Merge classes 2 and 5 into a single "rare" class (still noisy).
@@ -67,8 +67,7 @@ high resolution is a secondary number.
   reports the border width histogram per class so the 3 px / 2 px claim can be confirmed or
   corrected on the real files.
 - Rare-class split as implemented: class 2 (8 images) -> 6 train / 1 val / 1 test; class 5
-  (4 images) -> 2 / 1 / 1. This differs from the "k=1 for class 5" wording above; see
-  docs/briefs/01_data.md, Open decisions.
+  (4 images) -> 2 / 1 / 1. This differs from the "k=1 for class 5" wording above.
 - Near-duplicate detection uses an 8x8 dhash with Hamming distance <= 2; the split CLI accepts the
   verify report via `--near-dup-report` and keeps each group on one side of the split.
 
@@ -114,11 +113,11 @@ date `read_csv_rows` assumed commas and could not parse the real file; it now de
 
 ### Claims contradicted or refined by these measurements
 
-| Earlier claim (this file, PLAN.md, or proposal) | Measured | Status |
+| Earlier claim (this file or the proposal) | Measured | Status |
 | --- | --- | --- |
-| "Class 6 is 'no defect' and is the majority" (table above, and briefs/01_data.md) | Class 3 is the majority: 4,008 of 4,591 (87.3%). Class 6 has 227 | CONTRADICTED |
+| "Class 6 is 'no defect' and is the majority" (table above) | Class 3 is the majority: 4,008 of 4,591 (87.3%). Class 6 has 227 | CONTRADICTED |
 | "Classes 1 to 5 have a 3 px border; class 6 has 2 px" | Holds for 4,574 of 4,591 images. Exceptions: 14 c6 images with 3 px, 1 c1 with 2 px, 1 c4 with 1 px | Mostly holds; 16 exceptions |
-| Native size unknown; "about 128 px" risk in PLAN.md | 480 x 480 for every image | Resolved; the 128 px risk does not apply |
+| Native size unknown; "about 128 px" risk in the original plan | 480 x 480 for every image | Resolved; the 128 px risk does not apply |
 | Near-duplicate check: dhash8 Hamming <= 2 keeps duplicates on one side | Not a valid duplicate detector on this data (next section) | CONTRADICTED; replaced |
 
 ### Near duplicates: coarse screen vs validated detector

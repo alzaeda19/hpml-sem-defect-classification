@@ -1,21 +1,6 @@
-# Conventions every workstream follows
+# Code conventions
 
-Read this before editing anything. Each workstream owns one package under
-`src/semdefect/` and its own tests and Slurm script. Do not edit another
-workstream's files; if you need an interface change, write it as a note in
-`docs/INTERFACE_REQUESTS.md` (append-only) and code around it in your own module.
-
-## Ownership map
-
-| Workstream | Owns | Must not touch |
-| --- | --- | --- |
-| 1 Data | `src/semdefect/data/`, `tests/test_data_*.py`, `scripts/verify_dataset.py`, `docs/DATASET_NOTES.md` | everything else |
-| 2 Teacher | `src/semdefect/teacher/`, `tests/test_teacher_*.py`, `scripts/slurm/teacher_*.sbatch`, `configs/teacher*.yaml` | everything else |
-| 3 Distill | `src/semdefect/distill/`, `tests/test_distill_*.py`, `scripts/slurm/distill_*.sbatch`, `configs/distill*.yaml` | everything else |
-| 4 Quant/Export | `src/semdefect/quant/`, `tests/test_quant_*.py`, `scripts/slurm/quant_*.sbatch`, `docs/EXPORT_FEASIBILITY.md` | everything else |
-| 5 Bench | `src/semdefect/bench/`, `tests/test_bench_*.py`, `scripts/slurm/bench_*.sbatch`, `docs/BENCH_PROTOCOL.md` | everything else |
-| 6 Integration | `tests/test_integration_*.py`, `docs/midpoint_report_template.md`, `docs/PLAN.md`, `Makefile`, `.github/` (none yet) | module internals |
-| Shared (frozen) | `src/semdefect/common/`, `src/semdefect/__init__.py`, `tests/conftest.py`, `pyproject.toml` | changes need a note in INTERFACE_REQUESTS.md |
+Shared interfaces and rules that every module under `src/semdefect/` follows.
 
 ## Shared contracts
 
@@ -59,7 +44,7 @@ Single source of truth: `src/semdefect/common/paths.py`.
 - Checkpoints: load only through `common.checkpoint.load_state_strict`, which fails on any missing or
   unexpected key. When a checkpoint is given, build the model with `pretrained=False`.
 - Metrics: `classification_report` returns `macro_f1_4` (classes 1, 3, 4, 6). Model selection uses val
-  `macro_f1_4`; the accuracy target is judged on test `macro_f1_4` (docs/PLAN.md).
+  `macro_f1_4`; the accuracy target is judged on test `macro_f1_4`.
 - Held-out test split: no default code path evaluates the test split. Test evaluation is an explicit
   opt-in, used once per frozen model for the final evaluation.
 - Provenance: every training, export and benchmark run writes `results/<run>/provenance.json` through
