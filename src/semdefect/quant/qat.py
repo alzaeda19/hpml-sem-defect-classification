@@ -30,6 +30,7 @@ axis) matches what TensorRT expects. Path A/B stay for the CPU accuracy study.
 from __future__ import annotations
 
 import copy
+import os
 import sys
 from typing import Iterable
 
@@ -261,9 +262,16 @@ class _FakeQuantBase(nn.Module):
             hi = torch.maximum(self.act_max, zero)
             if not torch.isfinite(lo) or not torch.isfinite(hi):
                 lo, hi = zero - 1.0, zero + 1.0
-            scale = (hi - lo) / float(self.qmax - self.qmin)
-            scale = torch.clamp(scale, min=1e-8)
-            zp = torch.round(self.qmin - lo / scale).clamp(self.qmin, self.qmax)
+            if os.environ.get("SEMDEFECT_SYMMETRIC_ACT", "0") == "1":
+                # TensorRT explicit-precision INT8 requires zero_point == 0 (symmetric activations);
+                # job 51645 used symmetric W8A8. Opt-in so the archived asymmetric CPU studies stay reproducible.
+                amax = torch.maximum(-lo, hi)
+                scale = torch.clamp(amax / float(self.qmax), min=1e-8)
+                zp = torch.zeros_like(scale)
+            else:
+                scale = (hi - lo) / float(self.qmax - self.qmin)
+                scale = torch.clamp(scale, min=1e-8)
+                zp = torch.round(self.qmin - lo / scale).clamp(self.qmin, self.qmax)
             self.act_scale = scale.reshape(())
             self.act_zero_point = zp.to(torch.int32).reshape(())
             self.calibrated = torch.ones((), dtype=torch.bool, device=self.act_min.device)

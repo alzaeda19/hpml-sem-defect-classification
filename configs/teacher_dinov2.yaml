@@ -25,7 +25,7 @@ train:
   warmup_epochs: 1
   min_lr_ratio: 0.01
   label_smoothing: 0.1
-  class_balanced: true         # inverse-frequency CE weights from train counts (classes 2 and 5 are tiny)
+  class_balanced: false        # inverse-frequency weights collapsed training on the A100 (2026-11-13, see results/a100_2026-11-13/README.md)
   grad_clip: 1.0
   amp: true                    # bf16 autocast on CUDA
   log_every: 20
