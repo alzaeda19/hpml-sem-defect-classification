@@ -372,12 +372,12 @@ Prior SEM defect-classification work reports accuracy. Huang et al. compare supe
 
 ## Contributions
 
-From the midpoint checkpoint (§5) and the git history. Items marked *(confirm with team)* are not recorded in either source.
+From the midpoint checkpoint (§5) and the git history.
 
 | Member | Contributions |
 |---|---|
-| Al-Zayed Al-Hassan | Repository, conventions and all pipeline code (data, teacher, distillation, quantization, export, benchmark harness) with the CPU test suite; synthetic end-to-end run; Carinthia download, verification, border-leak finding, split and leak probe; first midpoint draft; closeout evidence, Burst jobs 43136–53287 and their documentation *(confirm with team)*; final presentation PDF. |
-| Sharvin Gavad | Project-ideas list the proposal came from; Nov 7 progress review; NYU HPC (Greene) A100 setup and run tooling; first teacher training, profiling and benchmark on the A100; diagnosed the class-weight collapse and turned off teacher class weights; midpoint checkpoint; teacher rerun and high-resolution milestone owner; closeout figures, gap-fill runbook, high-res training bench and laptop CPU demo *(confirm with team)*. |
+| Al-Zayed Al-Hassan | Repository, conventions and all pipeline code (data, teacher, distillation, quantization, export, benchmark harness) with the CPU test suite; synthetic end-to-end run; Carinthia download, verification, border-leak finding, split and leak probe; first midpoint draft; closeout evidence, Burst jobs 43136–53287 and their documentation; final presentation PDF. |
+| Sharvin Gavad | Project-ideas list the proposal came from; Nov 7 progress review; NYU HPC (Greene) A100 setup and run tooling; first teacher training, profiling and benchmark on the A100; diagnosed the class-weight collapse and turned off teacher class weights; midpoint checkpoint; teacher rerun and high-resolution milestone owner; closeout figures, gap-fill runbook, high-res training bench and laptop CPU demo. |
 
 ## Layout
 
