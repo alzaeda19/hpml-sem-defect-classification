@@ -1,3 +1,0 @@
-backend,provider,precision,batch_size,img_size,warmup,iters,latency_p50_ms,latency_p90_ms,latency_p99_ms,images_per_sec,peak_mem_mb,memory_scope,model_size_mb,device,notes
-eager,cpu,fp32,1,32,3,10,3.9980,4.1604,4.1681,250.1241,nan,not_measured_cpu,42.7163,cpu,
-eager,cpu,fp32,8,32,3,10,14.1004,15.9075,17.0876,567.3593,nan,not_measured_cpu,42.7163,cpu,

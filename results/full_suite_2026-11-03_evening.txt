@@ -1,2 +1,0 @@
-178 passed in 50.04s
-wall=52s

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Close the proposal gaps that need one A100 (see docs/closeout/GAP_PLAN.md for the priority order).
+# Close the proposal gaps that need one A100.
 #
 # Steps (run all, or pass a subset: bash scripts/closeout/gpu_gapfill.sh mem ort nsys hires native demo):
 #   mem     A  process-level (NVML) and allocator peak memory, teacher vs CE student, cuDNN autotune on/off,

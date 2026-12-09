@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 # Four well-populated Carinthia classes (labels 1, 3, 4, 6 -> indices 0, 2, 3, 5). Classes 2 and 5 hold
-# 8 and 4 images, so the accuracy target is judged on the four-class macro-F1 (docs/PLAN.md, decided).
+# 8 and 4 images, so the accuracy target is judged on the four-class macro-F1 (team decision).
 FOUR_CLASS_IDX = (0, 2, 3, 5)
 
 

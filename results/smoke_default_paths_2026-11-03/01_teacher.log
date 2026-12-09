@@ -1,7 +1,0 @@
-# SMOKE on REAL data with each config's DEFAULT data paths (data_real/carinthia, splits/carinthia_seed42.json). Tiny random-init models, 1 epoch, CPU, val only. Integration check, NOT a result.
-## teacher_smoke.yaml (resnet18, 64 px, 1 epoch)
-config: {
-[epoch 1/1] train_loss=0.2326 val_loss=0.0946 val_macro_f1_4=0.7690 val_macro_f1=0.5127 val_acc=0.9753 per_class_f1={'c1': 0.2222, 'c2': 0.0, 'c3': 0.9884, 'c4': 0.8941, 'c5': 0.0, 'c6_no_defect': 0.9714} (85.58s)
-info: best epoch is the last epoch (1); more epochs might still help
-best val macro_f1_4=0.7690 (val macro_f1=0.5127) at epoch 1; wrote results/smoke_real_teacher_resnet18_64/metrics.json
-rc=0 wall=93s

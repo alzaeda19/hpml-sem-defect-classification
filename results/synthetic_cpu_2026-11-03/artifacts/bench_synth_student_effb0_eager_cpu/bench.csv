@@ -1,4 +1,0 @@
-backend,provider,precision,batch_size,img_size,warmup,iters,latency_p50_ms,latency_p90_ms,latency_p99_ms,images_per_sec,peak_mem_mb,model_size_mb,device,notes
-eager,cpu,fp32,1,64,5,30,8.2801,9.9296,15.0777,120.7722,0.0000,15.5758,cpu,"SYNTHETIC student, CPU; cpu: peak_mem_mb not measured (0)"
-eager,cpu,fp32,8,64,5,30,39.5855,45.4662,55.1711,202.0944,0.0000,15.5758,cpu,"SYNTHETIC student, CPU; cpu: peak_mem_mb not measured (0)"
-eager,cpu,fp32,32,64,5,30,102.9442,111.5979,132.2225,310.8480,0.0000,15.5758,cpu,"SYNTHETIC student, CPU; cpu: peak_mem_mb not measured (0)"

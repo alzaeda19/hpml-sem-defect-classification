@@ -1,4 +1,0 @@
-backend,provider,precision,batch_size,img_size,warmup,iters,latency_p50_ms,latency_p90_ms,latency_p99_ms,images_per_sec,peak_mem_mb,model_size_mb,device,notes
-ort,CPUExecutionProvider,fp32,1,64,5,30,6.5021,6.9911,7.1759,153.7954,0.0000,15.7958,cpu,"SYNTHETIC student, ORT CPU Q/DQ int8 graph (CPU EP, accuracy path only); cpu: peak_mem_mb not measured (0); intra_op_threads=1"
-ort,CPUExecutionProvider,fp32,8,64,5,30,43.2991,57.9941,69.2493,184.7615,0.0000,15.7958,cpu,"SYNTHETIC student, ORT CPU Q/DQ int8 graph (CPU EP, accuracy path only); cpu: peak_mem_mb not measured (0); intra_op_threads=1"
-ort,CPUExecutionProvider,fp32,32,64,5,30,165.5843,176.1338,233.3345,193.2551,0.0000,15.7958,cpu,"SYNTHETIC student, ORT CPU Q/DQ int8 graph (CPU EP, accuracy path only); cpu: peak_mem_mb not measured (0); intra_op_threads=1"
